@@ -3,9 +3,9 @@
 
   Cómo usarla:
   1. Copiar este archivo al path que devuelve
-     `workflow_state.py verdict-path <ID>` (no editar este archivo original).
+     `workflow_state.sh verdict-path <ID>` (no editar este archivo original).
   2. Reemplazar cada token {{TOKEN}} por contenido real. No dejar ningún
-     {{TOKEN}} sin completar: `workflow_state.py check-verdict <ID>` falla
+     {{TOKEN}} sin completar: `workflow_state.sh check-verdict <ID>` falla
      si detecta alguno.
   3. El bloque "Subtareas propuestas" es repetible: duplicarlo una vez por
      cada work item hijo cuando el veredicto raíz sea REQUIERE DIVISIÓN.
