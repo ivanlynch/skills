@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-REPO_URL="${DOTSKILLS_REPO_URL:-https://github.com/ivanlynch/dotskills.git}"
+REPO_URL="${DOTSKILLS_REPO_URL:-https://github.com/ivanlynch/skills.git}"
 CACHE_DIR="${DOTSKILLS_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/dotskills}"
 REQUESTED="${1:-all}"
 
