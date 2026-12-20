@@ -80,7 +80,6 @@ npx skills remove
 | `entrevistame` | Aclara ideas, decisiones o propuestas todavía imprecisas cuando el usuario la invoca explícitamente. |
 | `entrevistar` | Recorre decisiones pendientes en rondas, agrupando las independientes, hasta alcanzar entendimiento compartido. |
 | `consultar-metricas` | Muestra cuántas veces se invocó cada skill instalado, a partir de un hook de Claude Code que hay que configurar una vez. |
-| `commit` | Analiza, propone y gestiona commits siguiendo Conventional Commits. |
 
 ## Dependencias de los workflows
 
