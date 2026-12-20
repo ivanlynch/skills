@@ -25,7 +25,7 @@ Conventional Commits, como prefijo: `tipo/descripción-corta` (ej.
 
 El título de toda PR sigue [Conventional
 Commits](https://www.conventionalcommits.org/en/v1.0.0/): `tipo(scope):
-descripción` (ej. `docs(diagnosticar-bugs): agregar ADR 0003`). El scope,
+descripción` (ej. `docs(crear-ticket): aclarar la configuración`). El scope,
 cuando aplica, es el nombre de la skill afectada.
 
 ## Commits: identidad real de quien pide el cambio, nunca un agente
@@ -60,15 +60,10 @@ solución sobre la marcha. Estructura consistente:
   comprometerse a ninguna.
 - `## Referencias` — archivos y ADRs relevantes.
 
-Ver los issues [#8](https://github.com/ivanlynch/dotskills/issues/8),
-[#10](https://github.com/ivanlynch/dotskills/issues/10) y
-[#11](https://github.com/ivanlynch/dotskills/issues/11) como ejemplos del
-patrón.
-
 ## Issues: label de la skill correspondiente
 
 Todo issue se etiqueta con el nombre de la skill a la que corresponde
-(ej. `diagnosticar-bugs`). Si el label todavía no existe en el
+(ej. `crear-ticket`). Si el label todavía no existe en el
 repositorio, crealo primero (`gh label create <nombre-skill>`) antes de
 abrir el issue.
 
@@ -99,12 +94,12 @@ usuario.
 
 ## Redacción de contenido de skills: criterios de revisión
 
-Al escribir o revisar `INSTRUCCIONES.md`, `TEMPLATE.md`, o cualquier
+Al escribir o revisar `SKILL.md`, sus referencias, plantillas o cualquier
 otro contenido de una skill (incluidos ejemplos y fixtures de test que
 representan contenido real, no solo formato), chequeá:
 
 1. **Coherencia.** La información no se contradice entre archivos (ej.
-   `STATE_MACHINE.md` vs `INSTRUCCIONES.md` de una fase), y ninguna
+   `SKILL.md` contra una de sus referencias), y ninguna
    rama de un flujo omite un paso que sí aparece en la otra rama.
 2. **Palabras simples.** Evitar jerga o calcos del inglés sin necesidad
    (ej. "seam", "ejercitar") cuando la idea se puede describir en
@@ -120,10 +115,9 @@ representan contenido real, no solo formato), chequeá:
    logeado antes del paso de login), y ninguna rama de un flujo se
    salta un paso necesario que la otra rama sí tiene.
 5. **Mecanizar lo que se pueda mecanizar.** Si un paso se puede resolver
-   con un script (grep, un validador, `estado.sh acumular`) en vez de
-   depender del criterio del agente en cada corrida, mecanizarlo —
-   mismo patrón que ya usan las fases de `diagnosticar-bugs` con
-   `iniciar.sh`/`validar.sh`.
+   con un script (grep, un validador) en vez de depender del criterio
+   del agente en cada corrida, mecanizarlo — mismo patrón que ya usa
+   `crear-ticket`, cuyo script valida su propia configuración.
 
 ## Validación de cada cambio en una skill
 
