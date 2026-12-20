@@ -99,8 +99,6 @@ usuario.
 
 ## Redacción de contenido de skills: criterios de revisión
 
-Al trabajar en `skills/`, leé también `skills/AGENTS.md`, que define el flujo de sincronización, creación y validación de las skills.
-
 Al escribir o revisar `INSTRUCCIONES.md`, `TEMPLATE.md`, o cualquier
 otro contenido de una skill (incluidos ejemplos y fixtures de test que
 representan contenido real, no solo formato), chequeá:
@@ -126,3 +124,20 @@ representan contenido real, no solo formato), chequeá:
    depender del criterio del agente en cada corrida, mecanizarlo —
    mismo patrón que ya usan las fases de `diagnosticar-bugs` con
    `iniciar.sh`/`validar.sh`.
+
+## Validación de cada cambio en una skill
+
+Cada skill vive una sola vez, en `skills/<nombre>/`: no mantengas copias
+editables fuera de este repositorio. Antes de dar por terminado un cambio en
+una skill:
+
+1. Revisá el diff y confirmá que solo incluye los archivos previstos
+   (`git status --short` y `git diff -- skills/<nombre>`).
+2. Validá el formato Agent Skills y el checklist del repo con
+   `skills-ref validate ./skills/<nombre>` y `/validar-skill <nombre>`.
+3. Corré los tests de `scripts/tests/` de la skill y `git diff --check`.
+4. Si creaste o renombraste la skill, reinstalala desde la raíz del repo
+   con `npx skills add ./ -s <nombre>`.
+
+No afirmes que GitHub está actualizado hasta verificar el push y la PR
+correspondientes.
