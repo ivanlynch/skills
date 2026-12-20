@@ -241,6 +241,18 @@ verificar_mecanico() {
       fi
       ;;
 
+    description-yaml-segura)
+      VERIFICADO=1
+      local description_line description_value
+      description_line="$(sed -n '/^---$/,/^---$/p' "$dir/SKILL.md" | grep '^description:' | head -n 1 || true)"
+      description_value="${description_line#description:}"
+      if [[ "$description_value" != *": "* || "$description_value" =~ ^[[:space:]]*[\"\'] ]]; then
+        VEREDICTO=DONE; DETALLE="description no contiene un ':' sin proteger en YAML"
+      else
+        VEREDICTO=RECHAZAR; DETALLE="description contiene ': ' sin comillas ni bloque YAML"
+      fi
+      ;;
+
     name-sin-guion-borde)
       VERIFICADO=1
       if [[ "$name" != -* && "$name" != *- ]]; then

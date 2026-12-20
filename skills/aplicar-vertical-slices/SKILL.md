@@ -1,0 +1,67 @@
+---
+name: aplicar-vertical-slices
+description: "Implementa y mantiene una arquitectura modular por features (vertical slices) en apps React Native y Expo: features con index.ts como única API pública, capas ui/model/data, composición en un solo lugar, platform/ para capacidades del dispositivo, shared/ sin negocio y un chequeo automático de fronteras de imports. Usar cuando el usuario pida estructurar o escalar una app React Native, crear una feature nueva, conectar dos features sin acoplarlas, agregar una capacidad del dispositivo, decidir dónde va un archivo o revisar imports que violan límites entre módulos."
+---
+
+# Aplicar vertical slices
+
+Organiza una app React Native por features verticales. Cada feature es dueña de algo que el usuario hace (pantallas, reglas, estado y datos), expone solo su `index.ts` y nunca importa otra feature: la colaboración pasa por un único punto de composición. Las reglas completas, con el porqué de cada una, están en `references/reglas.md`; las plantillas de código, en `references/ejemplos.md`.
+
+## Estructura
+
+```text
+src/
+  app/            # Expo Router: solo rutas finas. Sin Expo Router: app/navegacion
+  composicion/    # conecta contratos con implementaciones; flujos/ coordina features
+  features/<x>/
+    index.ts      # API pública: lo único importable desde afuera
+    ui/           # pantallas, componentes propios, validación de formulario
+    model/        # reglas puras (reglas.ts), casos de uso, estado, contratos
+    data/         # backend y plataforma; traduce DTOs y errores
+  platform/<x>/   # capacidades del dispositivo, sin negocio (ubicación, mapas, cámara)
+  shared/ui/      # design system sin palabras del negocio
+  shared/estado/  # solo si dos o más features necesitan estado global
+```
+
+Con Expo Router, todo archivo dentro de `src/app/` es una pantalla, por eso la composición vive en `src/composicion/` y no en `src/app/composicion/`. Una carpeta se crea cuando hay un archivo para ella.
+
+## Reglas que no se negocian
+
+1. Una feature no importa nada de otra feature, ni siquiera `import type`. Lo que necesita lo declara como contrato en `model/dependencias.ts` y la composición lo cumple.
+2. Desde afuera de un módulo solo se importa su `index.ts`. Dentro del módulo se usan rutas relativas y nunca el propio `index.ts`, porque eso cierra un ciclo.
+3. Dentro de una feature, `ui` usa `model`, `model` usa `data` y `data` solo importa tipos de `model`. `ui` nunca importa `data`.
+4. `platform/` y `shared/` no conocen ninguna feature. Si el nombre de algo tiene una palabra del negocio, no va en `shared/`.
+5. No existen `utils/`, `helpers/`, `common/` ni `lib/` sueltos. Duplicar un poco es preferible a una abstracción prematura.
+6. Entre features viajan identificadores primitivos (`pedidoId: string`), no entidades.
+
+## Flujo
+
+### 1. Entender el proyecto
+
+Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. Si el proyecto ya tiene otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea real lo toca. Usá el idioma de nombres que ya usa el equipo.
+
+### 2. Elegir la operación
+
+- **Crear una feature.** Antes de crearla, confirmá que tiene un motivo propio para cambiar. Si comparte estado y reglas con otra (por ejemplo, la ruta y sus pedidos), es la misma feature. Seguí la plantilla de feature de `references/ejemplos.md`: primero `model/reglas.ts` con su test, después `model/`, `data/`, `ui/` y por último `index.ts`.
+- **Conectar dos features.** Elegí el mecanismo en este orden: un callback que la feature consumidora declara en su contrato; después, observación de estado de solo lectura más un flujo en `composicion/flujos/`; y si dos features necesitan los tipos de la otra, el límite está mal: uní las features o mové el concepto a una sola. No uses un bus de eventos.
+- **Agregar una capacidad del dispositivo.** Va en `platform/<capacidad>/index.ts`, con entradas y salidas genéricas (por ejemplo, una posición, no un pedido). La feature la usa desde `data/`, o la recibe por contrato desde la composición.
+- **Navegar entre features.** Ninguna feature conoce rutas. Recibe funciones como `abrirChat(pedidoId)` y la composición llama a `router.push`.
+- **Subir algo a `shared/`.** Solo si lo usan dos features con el mismo significado y se describe sin palabras del negocio. Si después empieza a tener ramas por tipo de pantalla, vuelve a la feature.
+- **Decidir dónde va un archivo.** Usá la tabla "Dónde va cada cosa" de `references/reglas.md`.
+
+### 3. Instalar el chequeo de fronteras
+
+Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. No necesita dependencias. Detecta imports entre features, imports profundos, imports de `platform/` o `shared/` hacia features, `ui` que importa `data` y módulos que se importan por su propio `index`.
+
+Si hace falta estado global, copiá `assets/estado.ts` a `src/shared/estado/index.ts`.
+
+### 4. Verificar
+
+Antes de dar la tarea por terminada, corré `npm run check:boundaries`, el typecheck (`npx tsc --noEmit`) y los tests de reglas puras. Las reglas en `model/reglas.ts` no importan React ni plataforma, así que se testean con `node --test` sin dependencias. Si el chequeo de fronteras falla, corregí el diseño (contrato, flujo o feature mal cortada), no el script.
+
+## Casos borde
+
+- **La feature necesita leer estado de otra para validar algo** (por ejemplo, el chat solo permite escribir con el pedido abierto): declara un contrato `pedidoAbierto(pedidoId): boolean` y la composición lo cumple con la API pública de la otra feature.
+- **Algo debe seguir vivo fuera de una pantalla** (por ejemplo, el seguimiento de ubicación mientras la ruta está activa): no lo arranques en un `useEffect` de una pantalla. Creá un flujo en `composicion/flujos/` y montalo una sola vez en el layout raíz.
+- **Un componente de `shared/ui` necesita un `headerRight` o una prop que depende de una feature**: la decisión va en la ruta o en el layout, no en `shared/ui`.
+- **Datos sin backend definido**: la implementación simulada va en `data/` con un comentario `shortcut:` que diga qué reemplazar. `model/` y `ui/` no cambian cuando llegue el backend real.
