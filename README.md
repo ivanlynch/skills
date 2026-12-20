@@ -1,28 +1,36 @@
-# dotskills
+# skills
 
 Workflows reutilizables para asistentes de programación: Codex, Claude Code y
 Cursor.
 
-`dotskills` reúne las instrucciones, comandos y scripts auxiliares que uso para
+`skills` reúne las instrucciones, comandos y scripts auxiliares que uso para
 analizar tickets, planificar implementaciones, documentar proyectos y preparar
 pull requests. El repositorio es público y el instalador los registra de forma
 global mediante enlaces simbólicos.
 
 ## Instalación rápida
 
+Con [`npx skills`](https://github.com/vercel-labs/skills), desde cualquier proyecto:
+
+```bash
+npx skills add ivanlynch/skills
+```
+
+Con el instalador propio, que registra las skills de forma global mediante enlaces simbólicos:
+
 Requiere `git` y una shell compatible con POSIX. Para instalar todos los
 adaptadores:
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/dotskills/main/install.sh)" -- all
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- all
 ```
 
 Para instalar solo un adaptador:
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/dotskills/main/install.sh)" -- codex
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/dotskills/main/install.sh)" -- claude
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/dotskills/main/install.sh)" -- cursor
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- codex
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- claude
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- cursor
 ```
 
 El instalador:
@@ -148,7 +156,7 @@ conectores de Jira, Atlassian o GitHub.
 ## Estructura del repositorio
 
 ```text
-dotskills/
+skills/
 ├── skills/               # Cada skill vive una sola vez: <nombre>/SKILL.md
 │   └── <nombre>/         # + scripts/, references/, assets/, recursos propios
 │                         # symlinkeado a ~/.claude/skills/ y ~/.agents/skills/
@@ -172,8 +180,8 @@ hacia las carpetas globales de cada herramienta.
 Clona el repositorio y edita la variante correspondiente:
 
 ```bash
-git clone https://github.com/ivanlynch/dotskills.git
-cd dotskills
+git clone https://github.com/ivanlynch/skills.git
+cd skills
 ```
 
 Antes de publicar cambios, comprueba la sintaxis de los scripts y prueba el
