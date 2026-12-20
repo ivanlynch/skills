@@ -29,8 +29,8 @@ Si un dato no figura de forma explícita en el issue o el código, márcalo como
 
 - Si el issue ya tiene un ID de algún tracker (Jira, GitHub, Linear u otro), úsalo tal cual: no le exijas ni le fuerces ningún formato particular.
 - Si no existe ningún ID (una idea sin trackear), obtén uno interno con `<skill-dir>/scripts/workflow_state.sh next-id` y úsalo como identificador en todos los pasos siguientes.
-- Si `/cocinar` ya inicializó el registro para este ID (fase `ticket` en `DONE`), continúa directamente en el paso 3.
-- Si corrés este análisis de forma independiente (sin `/cocinar`), inicializa el registro vos mismo antes de tocar el árbol de alcance:
+- Si el registro de este ID ya existe con la fase `ticket` en `DONE`, continúa directamente en el paso 3.
+- Si no, inicializa el registro antes de tocar el árbol de alcance:
 
   ```bash
   <skill-dir>/scripts/workflow_state.sh init <ID>
