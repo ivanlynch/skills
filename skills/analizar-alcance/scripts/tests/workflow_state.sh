@@ -55,8 +55,8 @@ out="$("$SCRIPT" done TICKET-1 ticket --evidence "listo" 2>&1)"; code=$?
 assert_exit "done de la fase ticket sale con exit 0" 0 "$code"
 
 out="$("$SCRIPT" start TICKET-1 entrevistar 2>&1)"; code=$?
-assert_exit "start de entrevistar antes del scope confirmado falla" 1 "$code"
-assert_contains "start de entrevistar informa scope no confirmado" "$out" "scope_analysis"
+assert_exit "start de una fase que no existe falla" 1 "$code"
+assert_contains "start de una fase que no existe la informa" "$out" "Fase desconocida"
 
 out="$("$SCRIPT" start TICKET-1 analizar-alcance 2>&1)"; code=$?
 assert_exit "start de analizar-alcance sale con exit 0" 0 "$code"
@@ -88,9 +88,10 @@ assert_exit "done de analizar-alcance sale con exit 0" 0 "$code"
 out="$("$SCRIPT" block TICKET-1 ticket --reason "no debería poder" 2>&1)"; code=$?
 assert_exit "block sobre fase ya DONE falla" 1 "$code"
 
-out="$("$SCRIPT" block TICKET-1 entrevistar --reason "esperando al cliente" 2>&1)"; code=$?
+"$SCRIPT" init TICKET-2 >/dev/null 2>&1
+out="$("$SCRIPT" block TICKET-2 analizar-alcance --reason "esperando al cliente" 2>&1)"; code=$?
 assert_exit "block de una fase pendiente sale con exit 0" 0 "$code"
-assert_contains "block informa BLOCKED" "$out" "entrevistar=BLOCKED"
+assert_contains "block informa BLOCKED" "$out" "analizar-alcance=BLOCKED"
 
 id1="$("$SCRIPT" next-id)"
 id2="$("$SCRIPT" next-id)"

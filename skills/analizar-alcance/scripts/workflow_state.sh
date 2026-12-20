@@ -5,7 +5,7 @@
 set -euo pipefail
 
 TAB=$'\t'
-PHASES=(ticket analizar-alcance entrevistar guia-proyecto plan aprobacion branch implementacion pr)
+PHASES=(ticket analizar-alcance)
 SCOPE_STATUSES=(PENDING IN_PROGRESS BLOCKED DONE)
 SCOPE_VERDICTS=(APTO_PARA_IMPLEMENTAR REQUIERE_DIVISION BLOQUEADO)
 
@@ -22,6 +22,8 @@ sha256_of() {
   elif command -v shasum >/dev/null 2>&1; then shasum -a 256 | cut -d' ' -f1
   else err "Se necesita sha256sum o shasum."; fi
 }
+
+require_phase() { in_list "$1" "${PHASES[@]}" || err "Fase desconocida: '$1'. Fases válidas: ${PHASES[*]}"; }
 
 sanitize() { printf '%s' "$1" | tr '\t\n' '  '; }
 
@@ -391,11 +393,8 @@ cmd_show() {
 cmd_start() {
   local ticket="$1" phase="$2" path; path="$(require_state "$ticket")"
   check_state_owner "$path" "$ticket"; require_valid "$path"
-  if { [ "$phase" = "analizar-alcance" ] || [ "$phase" = "entrevistar" ]; } && ! context_complete "$path"; then
+  if [ "$phase" = "analizar-alcance" ] && ! context_complete "$path"; then
     err "No se puede iniciar '$phase': ticket_context está incompleto."
-  fi
-  if [ "$phase" = "entrevistar" ] && ! scope_complete "$path" 2>/dev/null; then
-    err "No se puede iniciar 'entrevistar': scope_analysis no está confirmado."
   fi
   previous_done "$path" "$phase" || err "No se puede iniciar '$phase': hay una fase anterior sin DONE."
   local other; other="$(any_in_progress_other_than "$path" "$phase" || true)"
@@ -408,12 +407,11 @@ cmd_start() {
 
 cmd_done() {
   local ticket="$1" phase="$2"; shift 2
-  local evidence="" jira_read=0 user_approved=0
+  local evidence="" jira_read=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --evidence) evidence="$2"; shift 2 ;;
       --jira-read) jira_read=1; shift ;;
-      --user-approved) user_approved=1; shift ;;
       *) err "Argumento desconocido: $1" ;;
     esac
   done
@@ -428,9 +426,6 @@ cmd_done() {
     local id_source; id_source="$(get_context "$path" id | cut -f2)"
     if [ "$jira_read" -eq 1 ] && [ "$id_source" != "jira" ]; then err "--jira-read requiere ticket_context con origen 'jira'."; fi
     if [ "$jira_read" -eq 0 ] && [ "$id_source" != "user" ]; then err "Sin --jira-read, ticket_context debe tener origen 'user'."; fi
-  fi
-  if [ "$phase" = "aprobacion" ] && [ "$user_approved" -eq 0 ]; then
-    err "La fase 'aprobacion' requiere --user-approved tras un OK explícito."
   fi
   if [ "$phase" = "analizar-alcance" ] && ! scope_complete "$path" 2>/dev/null; then
     err "La fase 'analizar-alcance' requiere scope_analysis confirmado y todos los nodos DONE."
@@ -572,8 +567,8 @@ usage() {
 Uso: workflow_state.sh <comando> ...
   init <ticket>
   show <ticket> [--compact]
-  start <ticket> <phase>
-  done <ticket> <phase> --evidence <t> [--jira-read] [--user-approved]
+  start <ticket> <phase>          (phase: ticket | analizar-alcance)
+  done <ticket> <phase> --evidence <t> [--jira-read]
   context <ticket> --id <id> --title <t> --description <t> --source <jira|user>
   scope-set-objective <ticket> <objetivo...>
   scope-add-item <ticket> <id> <parent|-> <status> <verdict> <título...>
@@ -601,8 +596,8 @@ main() {
   case "$command" in
     init) cmd_init "$ticket" ;;
     show) cmd_show "$ticket" "${1:-}" ;;
-    start) [ $# -eq 1 ] || usage; cmd_start "$ticket" "$1" ;;
-    done) [ $# -ge 1 ] || usage; local phase="$1"; shift; cmd_done "$ticket" "$phase" "$@" ;;
+    start) [ $# -eq 1 ] || usage; require_phase "$1"; cmd_start "$ticket" "$1" ;;
+    done) [ $# -ge 1 ] || usage; local phase="$1"; shift; require_phase "$phase"; cmd_done "$ticket" "$phase" "$@" ;;
     context) cmd_context "$ticket" "$@" ;;
     scope-set-objective) cmd_scope_set_objective "$ticket" "$@" ;;
     scope-add-item) [ $# -ge 5 ] || usage; cmd_scope_add_item "$ticket" "$@" ;;
@@ -610,7 +605,7 @@ main() {
     scope-set-criteria) [ $# -ge 1 ] || usage; local id="$1"; shift; cmd_scope_set_criteria "$ticket" "$id" "$@" ;;
     scope-confirm) cmd_scope_confirm "$ticket" ;;
     validate) cmd_validate "$ticket" ;;
-    block) [ $# -ge 1 ] || usage; local phase="$1"; shift; cmd_block "$ticket" "$phase" "$@" ;;
+    block) [ $# -ge 1 ] || usage; local phase="$1"; shift; require_phase "$phase"; cmd_block "$ticket" "$phase" "$@" ;;
     verdict-path) cmd_verdict_path "$ticket" ;;
     check-verdict) cmd_check_verdict "$ticket" ;;
     *) usage ;;
