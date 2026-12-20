@@ -1,6 +1,6 @@
 ---
 name: controlar-android-adb
-description: Controla dispositivos Android mediante ADB: conexión USB o Wi-Fi, instalación y gestión de APK, transferencia de archivos, capturas, grabación, simulación de entradas, comandos shell, logcat, información del dispositivo y automatización con Termux. Usar cuando el usuario pida administrar, depurar o automatizar un teléfono o una tableta Android con adb, depuración inalámbrica o scrcpy.
+description: "Controla dispositivos Android mediante ADB: conexión USB o Wi-Fi, instalación y gestión de APK, transferencia de archivos, capturas, grabación, simulación de entradas, comandos shell, logcat, información del dispositivo y automatización con Termux. Usar cuando el usuario pida administrar, depurar o automatizar un teléfono o una tableta Android con adb, depuración inalámbrica o scrcpy."
 compatibility: Requiere Android SDK Platform-Tools (adb) disponible en el entorno y un dispositivo Android autorizado o una conexión ADB inalámbrica; algunas operaciones dependen de la versión de Android y de los permisos del dispositivo.
 ---
 
