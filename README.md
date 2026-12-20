@@ -56,7 +56,7 @@ npx skills remove
 | `crear-ticket` | Redacta un ticket para copiar o crea una Technical Task/subtarea en Jira tras entrevista y confirmación. |
 | `consultar-ticket` | Consulta título, descripción, estado y subtareas de uno o varios tickets Jira. |
 | `crear-feature-flag` | Genera una propuesta de feature flag de Split.io a partir de un ticket Jira. |
-| `cocinar` | Carga un ticket de Jira y entrega a `/sdd` reglas para dividir el plan en unidades lógicas de hasta 300 líneas y crear subtareas bajo ese ticket. |
+| `cocinar` | Carga un ticket de Jira y entrega a `/sdd` reglas para dividir el plan en unidades lógicas de hasta 300 líneas. |
 | `crear-pr` | Prepara una pull request a partir de cambios implementados. |
 
 ### Documentación (Diátaxis)
@@ -87,9 +87,8 @@ npx skills remove
 Los archivos se pueden instalar sin configurar servicios externos, pero algunos
 workflows esperan capacidades adicionales:
 
-- `cocinar` usa `consultar-ticket` para cargar detalles y subtareas, y
-  `crear-ticket` para crear las subtareas del plan aprobado; requiere acceso a
-  Jira y la skill `/sdd`. El traspaso pide apuntar a tareas de hasta 300 líneas
+- `cocinar` usa `consultar-ticket` para cargar detalles y subtareas; requiere
+  acceso a Jira y la skill `/sdd`. El traspaso pide apuntar a tareas de hasta 300 líneas
   sin cambiar el límite duro de 500 de `/sdd`;
 - `crear-feature-flag` usa el modo de detalles de `consultar-ticket` para obtener
   el contexto Jira antes de generar la propuesta de Split.io;
