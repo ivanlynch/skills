@@ -1,0 +1,7 @@
+interface:
+  display_name: "Consultar ticket"
+  short_description: "Consulta detalles, estados y subtareas de Jira"
+  default_prompt: "Usa /consultar-ticket PROJ-1234 para consultar detalles, estado o subtareas de Jira."
+
+policy:
+  allow_implicit_invocation: false
