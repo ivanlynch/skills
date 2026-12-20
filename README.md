@@ -64,7 +64,6 @@ npx skills remove
 | Workflow | Propósito |
 | --- | --- |
 | `documentar` | Coordina la creación o mejora de documentación con Diátaxis. |
-| `crear-readme` | Genera o actualiza un README.md a partir del análisis del proyecto. |
 
 ### Autoría y validación de skills
 
