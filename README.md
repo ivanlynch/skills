@@ -57,7 +57,7 @@ npx skills remove
 | `consultar-ticket` | Consulta título, descripción, estado y subtareas de uno o varios tickets Jira. |
 | `crear-feature-flag` | Genera una propuesta de feature flag de Split.io a partir de un ticket Jira. |
 | `cocinar` | Carga un ticket de Jira y entrega a `/sdd` reglas para dividir el plan en unidades lógicas de hasta 300 líneas. |
-| `crear-pr` | Prepara una pull request a partir de cambios implementados. |
+| `crear-pr` | Abre una pull request completando la plantilla del repositorio o una por defecto. |
 
 ### Documentación (Diátaxis)
 
@@ -95,7 +95,7 @@ workflows esperan capacidades adicionales:
   separado;
 - `crear-skill` se completa habitualmente validando el resultado con
   `validar-skill`;
-- `crear-pr` necesita un repositorio Git y acceso a GitHub para abrir la PR.
+- `crear-pr` necesita un repositorio Git con un remoto y una herramienta para abrir PRs, como `gh`.
 
 Estas dependencias pueden existir en tu instalación del asistente o en el
 proyecto donde trabajas. `skills` no crea credenciales ni configura
