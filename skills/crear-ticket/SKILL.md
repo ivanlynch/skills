@@ -226,10 +226,6 @@ Si el script informa que hay varios tipos de subtarea, preguntar cuál usar, con
 
 El script devuelve JSON con `issue_key`, `issue_id`, `parent`, `project`, `issue_type`, `title` y `url`. Informar esos datos solo cuando Jira los confirme.
 
-## Integración con `/cocinar`
-
-Cuando `/cocinar` solicite crear subtareas para tareas del plan aprobado, seguir el modo **Crear en Jira** con el parent recibido. Crear una subtarea por cada tarea nueva, respetar la confirmación explícita antes de cada escritura y no ejecutar el plan hasta que las subtareas necesarias estén creadas. No crear issues mediante llamadas directas a Jira.
-
 ## Autenticación y errores
 
 El script valida su propia configuración antes de hacer nada: no hace falta revisar las variables de entorno antes de ejecutarlo. Si falta alguna, termina con exit code `2` y un mensaje `CONFIG_REQUIRED` que dice qué falta y qué hacer; seguir esa instrucción.
