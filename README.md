@@ -5,58 +5,26 @@ Cursor.
 
 `skills` reúne las instrucciones, comandos y scripts auxiliares que uso para
 analizar tickets, planificar implementaciones, documentar proyectos y preparar
-pull requests. El repositorio es público y el instalador los registra de forma
-global mediante enlaces simbólicos.
+pull requests. Cada skill sigue el formato abierto [Agent
+Skills](https://agentskills.io) y se instala con
+[`npx skills`](https://github.com/vercel-labs/skills).
 
-## Instalación rápida
+## Instalación
 
-Con [`npx skills`](https://github.com/vercel-labs/skills), desde cualquier proyecto:
-
-```bash
-npx skills add ivanlynch/skills
-```
-
-Con el instalador propio, que registra las skills de forma global mediante enlaces simbólicos:
-
-Requiere `git` y una shell compatible con POSIX. Para instalar todos los
-adaptadores:
+Para instalar todas las skills de forma global, en todos los asistentes que
+tengas:
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- all
+npx skills add ivanlynch/skills -g -s '*' -a '*'
 ```
 
-Para instalar solo un adaptador:
+Sin opciones, `npx skills add ivanlynch/skills` pregunta qué skills instalar,
+en qué asistentes y si van en el proyecto actual o de forma global. Para ver
+las skills disponibles sin instalar nada:
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- codex
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- claude
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ivanlynch/skills/main/install.sh)" -- cursor
+npx skills add ivanlynch/skills --list
 ```
-
-El instalador:
-
-- clona o actualiza el repositorio en `~/.local/share/dotskills`;
-- crea enlaces simbólicos en las carpetas globales de cada herramienta;
-- no sobrescribe archivos o directorios existentes;
-- permite volver a ejecutar la instalación para actualizar los workflows;
-- elimina enlaces simbólicos obsoletos de skills de dotskills que ya no existen en la copia local.
-
-## Dónde se instalan
-
-Cada skill vive una sola vez en este repositorio, bajo `skills/<nombre>/`
-(formato abierto [Agent Skills](https://agentskills.io)). El instalador no
-copia ese contenido: lo symlinkea a las rutas que cada herramienta lee de
-forma nativa.
-
-| Herramienta | Invocación | Destino global |
-| --- | --- | --- |
-| Codex | `/cocinar` | `~/.agents/skills/` |
-| Claude Code | `/cocinar` | `~/.claude/skills/` |
-| Cursor | `/cocinar` | `~/.agents/skills/` |
-
-Codex y Cursor comparten `~/.agents/skills/` (ambos lo leen nativamente), así
-que un solo enlace por skill alcanza para las dos. Claude Code solo lee
-`~/.claude/skills/`.
 
 ## Uso
 
@@ -72,27 +40,12 @@ Reemplázalo por el identificador real de tu proyecto.
 
 ## Actualizar y desinstalar
 
-Para actualizar la instalación, vuelve a ejecutar el comando correspondiente.
-El instalador hará `git pull --ff-only` sobre la copia almacenada en
-`~/.local/share/dotskills` y refrescará los enlaces.
-
-Para eliminar los enlaces creados por `dotskills`, ejecuta el desinstalador
-desde la copia local:
-
 ```bash
-sh ~/.local/share/dotskills/uninstall.sh all
+npx skills update
+npx skills remove
 ```
 
-También puedes eliminar un solo adaptador:
-
-```bash
-sh ~/.local/share/dotskills/uninstall.sh codex
-sh ~/.local/share/dotskills/uninstall.sh claude
-sh ~/.local/share/dotskills/uninstall.sh cursor
-```
-
-El desinstalador solo elimina enlaces simbólicos; no elimina archivos existentes
-que no hayan sido creados por el instalador.
+`npx skills list` muestra lo que está instalado.
 
 ## Workflows incluidos
 
@@ -157,11 +110,8 @@ conectores de Jira, Atlassian o GitHub.
 
 ```text
 skills/
-├── skills/               # Cada skill vive una sola vez: <nombre>/SKILL.md
-│   └── <nombre>/         # + scripts/, references/, assets/, recursos propios
-│                         # symlinkeado a ~/.claude/skills/ y ~/.agents/skills/
-├── install.sh            # Instalador global
-└── uninstall.sh          # Desinstalador de enlaces
+└── skills/               # Cada skill vive una sola vez: <nombre>/SKILL.md
+    └── <nombre>/         # + scripts/, references/, assets/, recursos propios
 ```
 
 Cada `skills/<nombre>/` es un directorio autocontenido: si invoca scripts, van
@@ -171,51 +121,26 @@ de skill vecino, nunca copiando el script. Cuando una skill solo tiene sentido
 como parte del flujo de otra (por ejemplo, el análisis de alcance y la
 ejecución tarea por tarea de `cocinar`), su contenido vive directamente en
 `references/` y `scripts/` de la skill dueña en vez de existir como skill
-separada — así queda claro que no es invocable por su cuenta. `install.sh` no
-copia contenido en ningún punto: solo crea symlinks desde `skills/<nombre>/`
-hacia las carpetas globales de cada herramienta.
+separada — así queda claro que no es invocable por su cuenta.
 
 ## Desarrollo
-
-Clona el repositorio y edita la variante correspondiente:
 
 ```bash
 git clone https://github.com/ivanlynch/skills.git
 cd skills
 ```
 
-Antes de publicar cambios, comprueba la sintaxis de los scripts y prueba el
-instalador con un `HOME` temporal para no modificar tu configuración real:
-
-```bash
-sh -n install.sh
-sh -n uninstall.sh
-HOME=/tmp/dotskills-test-home sh ./install.sh all
-HOME=/tmp/dotskills-test-home sh ./uninstall.sh all
-```
+Para probar una skill que estás editando sin publicarla, instalala desde el
+checkout local con `npx skills add ./ -s <nombre>`. Antes de dar un cambio por
+terminado, validala con `/validar-skill <nombre>`.
 
 ## Solución de problemas
 
-### El instalador no puede clonar el repositorio
+### Un asistente no muestra una skill
 
-Comprueba que `git` esté instalado y que tu conexión pueda acceder a
-`github.com`.
-
-### Un archivo existente impide la instalación
-
-El instalador no sobrescribe archivos reales. Haz una copia de seguridad del
-archivo o directorio que ocupa el destino y vuelve a ejecutar el instalador.
-
-### Cursor o Codex no muestran un skill
-
-Reinicia la herramienta y revisa `~/.agents/skills/`. Comprobá que el skill
-exista ahí como enlace simbólico hacia `~/.local/share/dotskills/skills/<nombre>/`.
-
-### Claude Code no muestra una skill
-
-Comprueba que el enlace exista en `~/.claude/skills/` y vuelve a abrir la
-herramienta. También puedes forzar una actualización ejecutando de nuevo el
-instalador.
+Comprobá con `npx skills list` que esté instalada para ese asistente y volvé a
+abrir la herramienta. Si sigue sin aparecer, reinstalala con
+`npx skills add ivanlynch/skills -s <nombre> --force`.
 
 ## Documentación relacionada
 
