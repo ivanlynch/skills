@@ -1,116 +1,60 @@
 ---
 name: crear-pr
-description: Prepara y abre pull requests a partir de un ticket de Jira y cambios ya implementados. Úsala para generar la descripción, respetar las instrucciones o plantilla del repositorio y abrir una PR con el título obligatorio `[<JIRA TICKET>] <Título del ticket de Jira>`.
+description: Abre una pull request a partir de los cambios de la branch actual, completando la plantilla de PR del repositorio o, si no hay una, una plantilla por defecto. Usar cuando el usuario pida crear, abrir o preparar una pull request.
+compatibility: Requiere un repositorio Git con un remoto y una herramienta para abrir PRs en él, por ejemplo `gh` para GitHub.
 ---
 
 # Crear PR
 
-Prepara y abre una pull request concisa, verificable y alineada con el repositorio. Esta skill parte de la branch actual, los cambios implementados y sus verificaciones, y obtiene el título del ticket de Jira con `/consultar-ticket`.
+Abre una pull request para los cambios de la branch actual, con una descripción que completa exactamente la plantilla del repositorio.
 
-## Metadatos obligatorios de la PR
+## 1. Reunir el contexto
 
-Toda PR abierta por esta skill debe:
+Antes de escribir nada, averigua:
 
-- estar asignada al usuario que ejecuta la skill (`self` / `@me`, según el proveedor);
-- tener el label exacto definido en la variable de entorno `PR_LABEL`, si está configurada. Si no lo está, no agregues ningún label.
+- la branch actual y la branch de destino (por defecto, la principal del remoto);
+- los commits y el diff entre ambas;
+- las verificaciones que se corrieron y su resultado real;
+- las instrucciones del repositorio sobre PRs: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` o documentación equivalente.
 
-Configura ambos metadatos durante la creación siempre que el flujo disponible lo permita. Si la herramienta de creación no los admite, créalos o actualízalos inmediatamente después de abrir la PR y antes de confirmar la tarea como completada. Si no es posible asignar la PR al usuario actual o añadir el label exacto, informa el bloqueo y no declares la tarea completada.
+Si las instrucciones del repositorio describen otro flujo para abrir PRs, síguelo. No inventes datos ni presentes como ejecutada una verificación sin evidencia.
 
-## Regla obligatoria del título
+## 2. Elegir la plantilla
 
-El título de la PR debe tener exactamente este formato:
+Busca la plantilla de PR del repositorio, sin distinguir mayúsculas de minúsculas, en este orden:
 
-```text
-[<JIRA TICKET>] <Título del ticket de Jira>
-```
+1. `.github/pull_request_template.md`;
+2. `pull_request_template.md` en la raíz o en `docs/`;
+3. los archivos de `.github/PULL_REQUEST_TEMPLATE/`. Si hay más de uno, elige el que corresponda al tipo de cambio y, si no es evidente, pregúntale al usuario.
 
-Ejemplo:
+Si no encuentras ninguna, usa [la plantilla por defecto](assets/pull_request_template.md).
 
-```text
-[PROJ-1234] Arreglar tal cosa
-```
+## 3. Completar la plantilla
 
-Reglas:
+Completa la plantilla tal como está:
 
-- Usa el ID de Jira normalizado en mayúsculas.
-- Usa el título leído desde Jira, no una paráfrasis ni el nombre de la branch.
-- Conserva el contenido del título de Jira salvo espacios innecesarios al inicio o al final.
-- No agregues prefijos adicionales como `feat:`, `fix:` o el nombre del proyecto.
-- No abras la PR si falta el ID o el título verificado del ticket; bloquea el flujo y solicita el dato faltante.
+- conserva todas sus secciones, en el mismo orden y con los mismos títulos;
+- reemplaza los comentarios y los textos de ejemplo por el contenido real, y quita los que solo explican cómo llenarla;
+- marca una casilla (`- [x]`) solo si lo que afirma es cierto para este cambio;
+- si una sección no aplica, escribe `No aplica` con el motivo en una frase, en vez de borrarla;
+- si una sección pide un dato que no puedes obtener del repositorio, por ejemplo el enlace a un ticket, pídeselo al usuario en vez de inventarlo.
 
-## Flujo
+Escribe la descripción en el idioma que usan la plantilla y las PRs recientes del repositorio. Si no hay de dónde inferirlo, pregúntale al usuario.
 
-### 1. Verificar el contexto
+## 4. Elegir el título
 
-Antes de preparar la PR, confirma:
+Usa el formato que indiquen las instrucciones del repositorio. Si no indican ninguno, sigue el formato de los títulos de las PRs recientes; si tampoco hay, escribe un título corto que describa el cambio.
 
-- ID del ticket de Jira: tómalo del pedido o del nombre de la branch y, si no aparece en ninguno, pídeselo al usuario;
-- título exacto del ticket: obtenlo invocando `/consultar-ticket <ID>`, salvo que ya lo tengas leído desde Jira en esta conversación;
-- branch actual y branch de destino;
-- cambios incluidos en los commits;
-- verificaciones ejecutadas y su resultado;
-- aprobación previa del alcance, cuando la skill que te invoca la requiera.
+## 5. Revisar antes de publicar
 
-No inventes datos ni presentes como ejecutadas verificaciones que no tengan evidencia.
+Antes de abrir la PR, comprueba que:
 
-### 2. Buscar las reglas del repositorio
+- la branch contiene solo cambios del alcance pedido;
+- ninguna sección de la plantilla quedó vacía ni con texto de ejemplo;
+- la descripción y el diff no exponen secretos, tokens ni credenciales.
 
-Busca primero, desde la raíz del proyecto:
+Si algo falla, corrígelo o informa el bloqueo antes de abrirla.
 
-1. comandos, skills o instrucciones locales para crear o abrir PRs;
-2. `AGENTS.md`, `AGENTS.override.md`, `.codex/`, `.agents/` y documentación de contribución relevante;
-3. plantillas llamadas `pull_request_template.md`, sin distinguir mayúsculas/minúsculas, incluyendo `.github/` y sus subdirectorios.
+## 6. Publicar
 
-Si existe un flujo local aplicable, obedécelo. Si existe una plantilla, conserva todas sus secciones y el mismo orden. No elimines secciones; usa `No aplica` con una explicación breve cuando una sección no corresponda.
-
-### 3. Preparar la descripción
-
-Si no hay una plantilla aplicable, usa una estructura breve:
-
-```markdown
-## Resumen
-
-[Qué se cambió y por qué, en uno o dos enunciados]
-
-## Cambios
-
-- [Cambio relevante]
-- [Cambio relevante]
-
-## Verificaciones
-
-- [Comando o verificación]: PASS/FAIL — [resultado breve]
-```
-
-Adapta la descripción a las reglas locales. Mantén las secciones objetivas, evita contexto redundante y no pegues logs completos ni diffs extensos.
-
-### 4. Validar antes de publicar
-
-Comprueba antes de abrir la PR:
-
-- el título cumple literalmente `[ID] Título de Jira`;
-- el ID del título coincide con el ticket trabajado;
-- la branch contiene únicamente cambios del alcance aprobado;
-- la branch está subida o puede subirse al remoto previsto;
-- las verificaciones están reflejadas con resultados reales;
-- no se exponen secretos, tokens o credenciales;
-- la descripción cumple la plantilla o instrucciones locales.
-
-Después de abrirla, comprueba también que:
-
-- la PR está asignada al usuario actual;
-- la PR tiene el label exacto de `PR_LABEL`, si está configurada.
-
-Si falla una comprobación previa, no abras la PR. Si falla una comprobación posterior, corrige el metadato pendiente antes de finalizar; si no puedes corregirlo, informa el bloqueo y no declares la tarea completada.
-
-### 5. Publicar y confirmar
-
-Sube la branch y abre la PR mediante el flujo disponible del proyecto, asignándola al usuario actual y añadiendo el label de `PR_LABEL` si está configurada. Tras la operación, confirma que la PR existe, que su título quedó con el formato obligatorio y que ambos metadatos están aplicados. Informa únicamente:
-
-- enlace de la PR;
-- título final;
-- verificaciones realizadas;
-- deuda técnica real generada o pendiente.
-
-Marca la tarea como completada solo después de confirmar la URL de la PR.
-
+Sube la branch y abre la PR con la herramienta disponible, por ejemplo `gh pr create --title "<título>" --body-file <archivo>`. Después confirma que la PR existe e informa el enlace y el título final.
