@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Registro secuencial y fail-closed para el flujo de /cocinar y /analizar-alcance.
+# Registro secuencial y fail-closed para el flujo de /analizar-alcance.
 # Sin dependencias externas (sin Python, sin jq): estado en texto plano,
 # un archivo por ticket, líneas con tag de tipo separadas por TAB.
 set -euo pipefail
@@ -44,7 +44,7 @@ slug_for_filename() {
 state_path() {
   local slug; slug="$(slug_for_filename "$1")"
   [ -n "$slug" ] && slug="$slug" || slug="issue"
-  printf '%s/cocinar-%s-%s-state.txt' "${TMPDIR:-/tmp}" "$slug" "$(project_hash)"
+  printf '%s/analizar-alcance-%s-%s-state.txt' "${TMPDIR:-/tmp}" "$slug" "$(project_hash)"
 }
 
 verdict_path() {
