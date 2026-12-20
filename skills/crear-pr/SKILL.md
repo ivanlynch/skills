@@ -5,7 +5,7 @@ description: Prepara y abre pull requests a partir de un ticket de Jira y cambio
 
 # Crear PR
 
-Prepara y abre una pull request concisa, verificable y alineada con el repositorio. Esta skill recibe como contexto el ID y el título del ticket de Jira, la branch actual, los cambios implementados y sus verificaciones.
+Prepara y abre una pull request concisa, verificable y alineada con el repositorio. Esta skill parte de la branch actual, los cambios implementados y sus verificaciones, y obtiene el título del ticket de Jira con `/consultar-ticket`.
 
 ## Metadatos obligatorios de la PR
 
@@ -44,8 +44,8 @@ Reglas:
 
 Antes de preparar la PR, confirma:
 
-- ID del ticket de Jira;
-- título exacto del ticket leído desde Jira;
+- ID del ticket de Jira: tómalo del pedido o del nombre de la branch y, si no aparece en ninguno, pídeselo al usuario;
+- título exacto del ticket: obtenlo invocando `/consultar-ticket <ID>`, salvo que ya lo tengas leído desde Jira en esta conversación;
 - branch actual y branch de destino;
 - cambios incluidos en los commits;
 - verificaciones ejecutadas y su resultado;

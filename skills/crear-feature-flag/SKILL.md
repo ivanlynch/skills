@@ -10,9 +10,9 @@ Ejecutar el flujo siguiente con un único ID de Jira recibido como argumento.
 ## 1. Validar el ticket
 
 - Aceptar exactamente un ID con formato `^[A-Z][A-Z0-9]+-[0-9]+$`; normalizarlo a mayúsculas.
-- Invocar `$consultar-ticket <TICKET_ID>` para obtener el título y la descripción mediante la implementación común de Jira.
-- Si `$consultar-ticket` se detiene por autenticación, esperar a que complete su flujo de configuración y confirmación antes de continuar. No duplicar ni saltarse ese flujo.
-- Usar como fuente de verdad el título y la descripción devueltos por `$consultar-ticket`. No inventar datos ausentes.
+- Invocar `/consultar-ticket <TICKET_ID>` para obtener el título y la descripción mediante la implementación común de Jira.
+- Si `/consultar-ticket` se detiene por autenticación, esperar a que complete su flujo de configuración y confirmación antes de continuar. No duplicar ni saltarse ese flujo.
+- Usar como fuente de verdad el título y la descripción devueltos por `/consultar-ticket`. No inventar datos ausentes.
 
 ## 2. Clasificar el tipo de flag
 
