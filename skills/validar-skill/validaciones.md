@@ -14,6 +14,7 @@ Los puntos marcados «Condicional» solo aplican si existe el campo o directorio
 | `name-sin-guion-borde` | Estándar | `name` no empieza ni termina con guion. |
 | `name-sin-guion-doble` | Estándar | `name` no tiene guiones consecutivos (`--`). |
 | `description-longitud` | Estándar | `description` tiene entre 1 y 1024 caracteres, no vacía. Lo verifica `skills-ref validate`. |
+| `description-yaml-segura` | Convención repo | Si `description` contiene `: `, el valor está entre comillas o usa un bloque YAML válido; evita que YAML lo interprete como un mapa anidado. |
 | `description-que-y-cuando` | Estándar | `description` describe qué hace el skill y cuándo usarlo. |
 | `description-palabras-clave` | Estándar | `description` incluye palabras clave específicas para ayudar a decidir cuándo activarlo. |
 | `agent-skills-format` | Estándar | `skills-ref validate` acepta el `SKILL.md`: frontmatter YAML válido, campos permitidos y campos requeridos válidos. |
