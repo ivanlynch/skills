@@ -1,6 +1,6 @@
 # Instrucciones para agentes
 
-Reglas de trabajo en `dotskills`, para cualquier asistente (Claude Code,
+Reglas de trabajo en `skills`, para cualquier asistente (Claude Code,
 Codex, Cursor) que opere sobre este repositorio.
 
 ## Flujo de git: rama + PR, nunca push directo a `main`
