@@ -2,11 +2,11 @@
 
 ## Fuente de verdad y sincronización
 
-- El directorio `skills/` de este repositorio es la fuente de verdad para las skills propias de dotskills.
-- Hermes tiene configurado `skills.external_dirs` hacia `~/.agents/skills`; el instalador enlaza cada skill instalada con su directorio en este repositorio. No mantengas copias editables separadas.
+- El directorio `skills/` de este repositorio es la fuente de verdad para las skills propias de este repositorio.
+- Las skills se instalan con `npx skills`. No mantengas copias editables separadas de una skill fuera de este repositorio.
 - Antes de modificar una skill con `skill_manage`, confirma con `skill_view(name)` que la ruta activa corresponde a este checkout. Si la ruta no apunta aquí, no edites una copia distinta creyendo que se actualizará el repo.
 - Una edición de una skill existente mediante el enlace actualiza el archivo del checkout local, no GitHub. Revisa el cambio con `git status` y `git diff`.
-- Al crear o renombrar skills, ejecuta `sh ./install.sh all` desde la raíz del repositorio para actualizar los enlaces locales. Conserva skills locales no administradas por dotskills; no borres directorios sin identificar su origen.
+- Al crear o renombrar skills, reinstálalas con `npx skills add ./ -s <nombre>` desde la raíz del repositorio. Conserva skills locales no administradas por este repositorio; no borres directorios sin identificar su origen.
 
 ## Skills nuevas
 
