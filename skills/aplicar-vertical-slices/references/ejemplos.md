@@ -133,7 +133,7 @@ export function ListaPedidos({ deps }: Props) {
 // features/reparto/index.ts
 export { ListaPedidos } from './ui/ListaPedidos';
 export { DetallePedido } from './ui/DetallePedido';
-export { observarContextoRuta, pedidoAbierto, vaciarReparto } from './model/reparto';
+export { cargarRuta, observarContextoRuta, pedidoAbierto, vaciarReparto } from './model/reparto';
 export type { ContextoRuta } from './model/reparto';
 export type { DependenciasReparto } from './model/dependencias';
 ```
@@ -144,7 +144,7 @@ export type { DependenciasReparto } from './model/dependencias';
 // composicion/dependencias.ts — único lugar que conoce features, navegación y plataforma
 import { router } from 'expo-router';
 import type { DependenciasChat } from '@/features/chat-consumidor';
-import { pedidoAbierto, type DependenciasReparto } from '@/features/reparto';
+import { cargarRuta, pedidoAbierto, type DependenciasReparto } from '@/features/reparto';
 import { abrirDireccion } from '@/platform/mapas';
 import { ubicacionDisponible } from '@/platform/ubicacion';
 
@@ -155,7 +155,12 @@ export const dependenciasReparto: DependenciasReparto = {
   ubicacionDisponible,
 };
 
-export const dependenciasChat: DependenciasChat = { pedidoAbierto };
+export const dependenciasChat: DependenciasChat = {
+  pedidoAbierto: async (pedidoId) => {
+    await cargarRuta(); // el chat puede abrirse sin que ninguna pantalla haya cargado la ruta
+    return pedidoAbierto(pedidoId);
+  },
+};
 ```
 
 ```ts
