@@ -162,19 +162,23 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 import { observarContextoRuta } from '@/features/reparto';
 import { detenerSeguimiento, iniciarSeguimiento } from '@/features/seguimiento';
 
-export function iniciarFlujoOperarRuta(): () => void {
+export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void {
+  let ultimo: Promise<void> = Promise.resolve();
+  const enOrden = (paso: () => void | Promise<void>) => {
+    ultimo = ultimo.then(paso).catch(alFallar);
+  };
   const dejar = observarContextoRuta((c) => {
-    if (c?.activa) void iniciarSeguimiento({ rutaId: c.rutaId, pedidoId: c.pedidoEnCursoId });
-    else detenerSeguimiento();
+    if (c?.activa) enOrden(() => iniciarSeguimiento({ rutaId: c.rutaId, pedidoId: c.pedidoEnCursoId }));
+    else enOrden(detenerSeguimiento);
   });
   return () => {
     dejar();
-    detenerSeguimiento();
+    enOrden(detenerSeguimiento);
   };
 }
 ```
 
-El flujo se monta una sola vez en el layout raíz: `useEffect(() => iniciarFlujoOperarRuta(), [])`. Recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
+El flujo se monta una sola vez en el layout raíz: `useEffect(() => iniciarFlujoOperarRuta(mostrarError), [])`. Como el flujo no tiene pantalla, `mostrarError` es la función que muestra el error al usuario, por ejemplo con `Alert`. Los comandos se encolan porque detener puede llegar mientras iniciar todavía espera. Además, el flujo recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
 
 ## Ruta de Expo Router
 
