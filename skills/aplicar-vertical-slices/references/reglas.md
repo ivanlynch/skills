@@ -8,7 +8,7 @@
 
 **Shared/ui.** Componentes visuales con el mismo significado en cualquier pantalla: botón, input, texto con tema. No hace fetch, no navega, no tiene textos de negocio.
 
-**Shared/estado.** Store mínimo sobre `useSyncExternalStore`. Solo existe si dos o más features necesitan estado global.
+**Shared/estado.** Store mínimo sobre `useSyncExternalStore`. Existe cuando alguna feature comparte estado entre pantallas; cada feature crea su propio store con él.
 
 **Composición.** El único lugar que conoce a todas las features. Conecta lo que una feature necesita con lo que otra ofrece o con `platform/`, y resuelve la navegación entre features.
 
@@ -33,21 +33,35 @@
 
 | Desde | Puede importar | No puede importar |
 |---|---|---|
-| `app/` (rutas) y `composicion/` | `index.ts` de features, `platform/*` y `shared/*` | Internos de cualquier módulo |
+| `app/` (rutas) | `composicion/`; `index.ts` de features, `platform/*` y `shared/*` | Internos de cualquier módulo |
+| `composicion/` | `index.ts` de features, `platform/*` y `shared/*` | `app/`, internos de cualquier módulo |
 | `features/x` | Sus propios archivos; `index.ts` de `platform/*` y `shared/*` | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/` |
 | `platform/x` | Sus propios archivos | Features, `shared/`, `app/`, `composicion/` |
 | `shared/x` | Otros módulos de `shared/` | Todo lo demás |
 | `ui/` de una feature | `model/` | `data/` |
-| `model/` | `data/`, sus contratos | `ui/` |
-| `data/` | Solo tipos de `model/` | `ui/` |
+| `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `react-native`, `expo-*` |
+| `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluido React |
+| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `react-native`, `expo-*` |
 
-El grafo es acíclico por construcción: ninguna flecha sube y ninguna va de lado. Un cambio en una feature solo puede romper esa feature y la línea de la composición que la conecta.
+Además, ninguna feature importa `expo-router`: la navegación entra por contrato. `composicion/` tampoco importa `app/`, porque las rutas la importan a ella.
+
+`model/` importa `data/` directamente, sin una interfaz en el medio. Se eligió así porque lo que más conviene probar ya está aislado en `reglas.ts` y la inversión agrega cableado en cada feature. El costo es que un caso de uso no se prueba sin su `data/`.
+
+El grafo es acíclico por construcción: ninguna flecha sube y ninguna va de lado, salvo entre módulos de `shared/`, donde los ciclos se cuidan en la revisión. Un cambio en una feature solo puede romper esa feature y la línea de la composición que la conecta.
 
 ## API pública
 
 El `index.ts` de una feature exporta solo cuatro tipos de cosas: pantallas o componentes de entrada para las rutas; comandos o consultas de solo lectura que otro módulo necesita (por ejemplo, `observarContextoRuta`); los contratos que la composición debe cumplir; y los tipos de esas firmas.
 
 Siempre son privados los stores, los repositorios, los DTOs, los mappers, los componentes internos y los casos de uso que nadie de afuera necesita. Si otro módulo necesita algo privado, la discusión es si entra en la API, no cómo saltarse la puerta.
+
+## Estado, errores y sesión
+
+**Estado.** Cada dato tiene una sola feature dueña y solo ella lo escribe. En un caso de uso con `await`, el store se lee después de esperar: si se lee antes, al escribir se pisa cualquier cambio que haya ocurrido en el medio. Si el caso de uso guarda en el backend, la regla se valida antes de guardar y el backend rechaza los duplicados, porque dos llamadas a la vez pasan la validación.
+
+**Errores.** Las reglas y los casos de uso lanzan `Error` con un mensaje para el usuario y `ui/` lo muestra. `data/` traduce los errores técnicos antes de que lleguen a `model/`.
+
+**Sesión.** La composición le pasa el token a `platform/red`. Ninguna otra feature importa la de sesión para poder pedir datos.
 
 ## Ciclos y `shared` sin dueño
 

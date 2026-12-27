@@ -20,7 +20,7 @@ src/
     data/         # backend y plataforma; traduce DTOs y errores
   platform/<x>/   # capacidades del dispositivo, sin negocio (ubicación, mapas, cámara)
   shared/ui/      # design system sin palabras del negocio
-  shared/estado/  # solo si dos o más features necesitan estado global
+  shared/estado/  # store genérico, si alguna feature comparte estado entre pantallas
 ```
 
 Con Expo Router, todo archivo dentro de `src/app/` es una pantalla, por eso la composición vive en `src/composicion/` y no en `src/app/composicion/`. Una carpeta se crea cuando hay un archivo para ella.
@@ -29,20 +29,21 @@ Con Expo Router, todo archivo dentro de `src/app/` es una pantalla, por eso la c
 
 1. Una feature no importa nada de otra feature, ni siquiera `import type`. Lo que necesita lo declara como contrato en `model/dependencias.ts` y la composición lo cumple.
 2. Desde afuera de un módulo solo se importa su `index.ts`. Dentro del módulo se usan rutas relativas y nunca el propio `index.ts`, porque eso cierra un ciclo.
-3. Dentro de una feature, `ui` usa `model`, `model` usa `data` y `data` solo importa tipos de `model`. `ui` nunca importa `data`.
-4. `platform/` y `shared/` no conocen ninguna feature. Si el nombre de algo tiene una palabra del negocio, no va en `shared/`.
-5. No existen `utils/`, `helpers/`, `common/` ni `lib/` sueltos. Duplicar un poco es preferible a una abstracción prematura.
-6. Entre features viajan identificadores primitivos (`pedidoId: string`), no entidades.
+3. Dentro de una feature, `ui` usa `model`, `model` usa `data` y `data` solo importa tipos de `model`, con `import type`. `ui` nunca importa `data`. `model` y `data` no importan `react-native` ni `expo-*`: el SDK se envuelve en `platform/`.
+4. Ninguna feature importa `expo-router`: pide `abrirX(id)` por contrato y la composición decide la ruta.
+5. `platform/` y `shared/` no conocen ninguna feature. Si el nombre de algo tiene una palabra del negocio, no va en `shared/`.
+6. No existen `utils/`, `helpers/`, `common/` ni `lib/` sueltos. Duplicar un poco es preferible a una abstracción prematura.
+7. Entre features viajan identificadores primitivos (`pedidoId: string`), no entidades.
 
 ## Flujo
 
 ### 1. Entender el proyecto
 
-Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. Si el proyecto ya tiene otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea real lo toca. Usá el idioma de nombres que ya usa el equipo.
+Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. Si el proyecto ya tiene otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea cambia sus reglas. Si la tarea solo necesita un dato o un componente viejo, usalo donde está (ver "Casos borde"). Usá el idioma de nombres que ya usa el equipo.
 
 ### 2. Elegir la operación
 
-- **Crear una feature.** Antes de crearla, confirmá que tiene un motivo propio para cambiar. Si comparte estado y reglas con otra (por ejemplo, la ruta y sus pedidos), es la misma feature. Seguí la plantilla de feature de `references/ejemplos.md`: primero `model/reglas.ts` con su test, después `model/`, `data/`, `ui/` y por último `index.ts`.
+- **Crear una feature.** Antes de crearla, confirmá que tiene un motivo propio para cambiar. Si comparte estado y reglas con otra (por ejemplo, la ruta y sus pedidos), es la misma feature. Seguí las plantillas de `references/ejemplos.md` en su orden: `model/reglas.ts` con su test, contrato, `data/`, casos de uso, `ui/`, `index.ts` y composición.
 - **Conectar dos features.** Elegí el mecanismo en este orden: un callback que la feature consumidora declara en su contrato; después, observación de estado de solo lectura más un flujo en `composicion/flujos/`; y si dos features necesitan los tipos de la otra, el límite está mal: uní las features o mové el concepto a una sola. No uses un bus de eventos.
 - **Agregar una capacidad del dispositivo.** Va en `platform/<capacidad>/index.ts`, con entradas y salidas genéricas (por ejemplo, una posición, no un pedido). La feature la usa desde `data/`, o la recibe por contrato desde la composición.
 - **Navegar entre features.** Ninguna feature conoce rutas. Recibe funciones como `abrirChat(pedidoId)` y la composición llama a `router.push`.
@@ -51,9 +52,13 @@ Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante
 
 ### 3. Instalar el chequeo de fronteras
 
-Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. No necesita dependencias. Detecta imports entre features, imports profundos, imports de `platform/` o `shared/` hacia features, `ui` que importa `data` y módulos que se importan por su propio `index`.
+Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. No necesita dependencias y comprueba todas las reglas de la tabla "Dependencias permitidas" de `references/reglas.md`. Si el proyecto ya tiene una copia, comparala con la del skill y actualizala si quedó vieja.
 
-Si hace falta estado global, copiá `assets/estado.ts` a `src/shared/estado/index.ts`.
+El script espera el alias `@/` y los nombres de carpeta de la estructura de arriba. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script: lo que no reconoce no lo controla. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
+
+En un proyecto existente, el código que todavía está fuera de la estructura no hace fallar el chequeo. Si lo importa una feature, `platform/`, `shared/` o la composición, el script lo muestra como aviso: contáselo al usuario como lo que falta migrar. Las pantallas viejas de `app/` no generan avisos.
+
+Si una feature necesita compartir estado entre pantallas, copiá `assets/estado.ts` a `src/shared/estado/index.ts`.
 
 ### 4. Verificar
 
@@ -61,6 +66,7 @@ Antes de dar la tarea por terminada, corré `npm run check:boundaries`, el typec
 
 ## Casos borde
 
+- **La feature necesita un dato que vive en código viejo**: declara el contrato igual que con otra feature y la composición lo cumple importando el código viejo, así la feature no cambia cuando ese código se migre. Si el dato está en un Context de React, la composición no lo puede leer: pasá ese estado a un store de `shared/estado` y dejá el hook con la misma firma, para no tocar las pantallas que lo usan.
 - **La feature necesita leer estado de otra para validar algo** (por ejemplo, el chat solo permite escribir con el pedido abierto): declara un contrato `pedidoAbierto(pedidoId): boolean` y la composición lo cumple con la API pública de la otra feature.
 - **Algo debe seguir vivo fuera de una pantalla** (por ejemplo, el seguimiento de ubicación mientras la ruta está activa): no lo arranques en un `useEffect` de una pantalla. Creá un flujo en `composicion/flujos/` y montalo una sola vez en el layout raíz.
 - **Un componente de `shared/ui` necesita un `headerRight` o una prop que depende de una feature**: la decisión va en la ruta o en el layout, no en `shared/ui`.

@@ -1,6 +1,6 @@
 # Plantillas
 
-Ejemplos tomados de una app de reparto con tres features (`reparto`, `seguimiento`, `chat-consumidor`). Reemplazá los nombres por los del dominio del proyecto.
+Ejemplos tomados de una app de reparto con tres features (`reparto`, `seguimiento`, `chat-consumidor`). Reemplazá los nombres por los del dominio del proyecto. Están en el orden en que conviene escribir una feature: reglas, contrato, datos, caso de uso, pantalla, API pública y composición.
 
 ## Regla pura y su test
 
@@ -40,6 +40,18 @@ export interface DependenciasReparto {
 }
 ```
 
+## Datos
+
+```ts
+// features/reparto/data/rutas.ts — de model solo importa tipos
+import type { Ruta } from '../model/reglas';
+
+// shortcut: datos en memoria porque no hay backend definido; reemplazar por el cliente real y traducir acá su DTO y sus errores.
+export async function obtenerRutaAsignada(): Promise<Ruta> {
+  return { id: 'r-1', activa: false, pedidoEnCursoId: null };
+}
+```
+
 ## Caso de uso con estado
 
 ```ts
@@ -52,20 +64,57 @@ import * as reglas from './reglas';
 const store = crearStore<reglas.Ruta | null>(null);
 export const useRuta = () => useStore(store);
 
-export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
-  const ruta = store.leer();
-  if (!ruta) throw new Error('Todavía no se cargó la ruta');
-  store.escribir(reglas.iniciarRuta(ruta, await deps.ubicacionDisponible()));
+export async function cargarRuta() {
+  if (!store.leer()) store.escribir(await obtenerRutaAsignada());
 }
 
+export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
+  const ubicacionActiva = await deps.ubicacionDisponible();
+  const ruta = store.leer(); // se lee después del await: la ruta pudo cambiar mientras se pedía el permiso
+  if (!ruta) throw new Error('Todavía no se cargó la ruta');
+  store.escribir(reglas.iniciarRuta(ruta, ubicacionActiva));
+}
+
+/** Consulta puntual que la composición usa para cumplir el contrato de otra feature. */
+export const pedidoAbierto = (pedidoId: string) => store.leer()?.pedidoEnCursoId === pedidoId;
+
 /** Estado de solo lectura que otros módulos pueden observar a través de la composición. */
-export function observarContextoRuta(alCambiar: (c: { rutaId: string; activa: boolean } | null) => void) {
+export type ContextoRuta = { rutaId: string; activa: boolean; pedidoEnCursoId: string | null } | null;
+
+export function observarContextoRuta(alCambiar: (contexto: ContextoRuta) => void): () => void {
   const emitir = () => {
     const r = store.leer();
-    alCambiar(r && { rutaId: r.id, activa: r.activa });
+    alCambiar(r && { rutaId: r.id, activa: r.activa, pedidoEnCursoId: r.pedidoEnCursoId });
   };
   emitir();
   return store.suscribir(emitir);
+}
+```
+
+## Pantalla
+
+```tsx
+// features/reparto/ui/ListaPedidos.tsx — recibe el contrato por la prop deps y muestra el motivo si una regla rechaza la acción
+import { useEffect } from 'react';
+import { Alert, Button, Text, View } from 'react-native';
+import type { DependenciasReparto } from '../model/dependencias';
+import { cargarRuta, iniciarRuta, useRuta } from '../model/reparto';
+
+type Props = { deps: Pick<DependenciasReparto, 'ubicacionDisponible'> };
+
+const mostrarError = (e: Error) => Alert.alert('No se pudo completar', e.message);
+
+export function ListaPedidos({ deps }: Props) {
+  const ruta = useRuta();
+  useEffect(() => void cargarRuta().catch(mostrarError), []);
+
+  if (!ruta) return <Text>Cargando la ruta…</Text>;
+  return (
+    <View>
+      <Text>{ruta.activa ? 'Ruta en curso' : 'Ruta sin iniciar'}</Text>
+      <Button title="Iniciar ruta" disabled={ruta.activa} onPress={() => iniciarRuta(deps).catch(mostrarError)} />
+    </View>
+  );
 }
 ```
 
@@ -76,6 +125,7 @@ export function observarContextoRuta(alCambiar: (c: { rutaId: string; activa: bo
 export { ListaPedidos } from './ui/ListaPedidos';
 export { DetallePedido } from './ui/DetallePedido';
 export { observarContextoRuta, pedidoAbierto } from './model/reparto';
+export type { ContextoRuta } from './model/reparto';
 export type { DependenciasReparto } from './model/dependencias';
 ```
 
@@ -99,6 +149,12 @@ export const dependenciasReparto: DependenciasReparto = {
 export const dependenciasChat: DependenciasChat = { pedidoAbierto };
 ```
 
+```ts
+// composicion/index.ts — lo que importan las rutas
+export { iniciarFlujoOperarRuta } from './flujos/operar-ruta';
+export { dependenciasChat, dependenciasReparto } from './dependencias';
+```
+
 ## Flujo entre features
 
 ```ts
@@ -107,7 +163,10 @@ import { observarContextoRuta } from '@/features/reparto';
 import { detenerSeguimiento, iniciarSeguimiento } from '@/features/seguimiento';
 
 export function iniciarFlujoOperarRuta(): () => void {
-  const dejar = observarContextoRuta((c) => (c?.activa ? void iniciarSeguimiento({ rutaId: c.rutaId }) : detenerSeguimiento()));
+  const dejar = observarContextoRuta((c) => {
+    if (c?.activa) void iniciarSeguimiento({ rutaId: c.rutaId, pedidoId: c.pedidoEnCursoId });
+    else detenerSeguimiento();
+  });
   return () => {
     dejar();
     detenerSeguimiento();
@@ -115,7 +174,7 @@ export function iniciarFlujoOperarRuta(): () => void {
 }
 ```
 
-El flujo se monta una sola vez en el layout raíz: `useEffect(() => iniciarFlujoOperarRuta(), [])`.
+El flujo se monta una sola vez en el layout raíz: `useEffect(() => iniciarFlujoOperarRuta(), [])`. Recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
 
 ## Ruta de Expo Router
 

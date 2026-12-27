@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// Estado global mínimo sin librería. Copiar a src/shared/estado/index.ts solo cuando dos o más features necesiten estado global.
+// Store mínimo sin librería. Copiar a src/shared/estado/index.ts cuando alguna feature comparta estado entre pantallas.
 export function crearStore<T>(inicial: T) {
   let estado = inicial;
   const oyentes = new Set<() => void>();
