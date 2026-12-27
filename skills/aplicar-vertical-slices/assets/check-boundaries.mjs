@@ -1,14 +1,20 @@
-// Verifica las reglas de dependencia de la arquitectura vertical slices (skill aplicar-vertical-slices). Sin dependencias: lee los imports con una regex.
+// Verifica las fronteras entre módulos y capas de la arquitectura vertical slices. Sin dependencias: lee los imports con una regex.
+// Uso: node scripts/check-boundaries.mjs [carpeta], por defecto src.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
+const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
 const src = resolve(process.argv[2] ?? 'src');
 const archivos = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? archivos(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : [],
+    e.isDirectory()
+      ? archivos(join(dir, e.name))
+      : /\.[jt]sx?$/.test(e.name) && !/\.test\.[jt]sx?$/.test(e.name)
+        ? [join(dir, e.name)]
+        : [],
   );
 
-// 'features/reparto/ui/X.tsx' → { modulo: 'features/reparto', resto: 'ui/X.tsx' }
+// 'features/reparto/ui/X.tsx' → { modulo: 'features/reparto', resto: 'ui/X.tsx' }. Sin módulo: código todavía fuera de la estructura.
 function ubicar(ruta) {
   const partes = relative(src, ruta).split('/');
   if (['features', 'platform', 'shared'].includes(partes[0]) && partes.length >= 2)
@@ -17,45 +23,65 @@ function ubicar(ruta) {
   return { modulo: null, resto: partes.join('/') };
 }
 
+const capa = (resto) => resto.split('/')[0];
 const puede = {
   app: () => true,
-  composicion: () => true,
-  features: (destino, origen) => destino === origen || /^(platform|shared)\//.test(destino),
-  platform: (destino, origen) => destino === origen,
+  composicion: (destino) => destino !== 'app',
+  features: (destino) => /^(platform|shared)\//.test(destino),
+  platform: () => false,
   shared: (destino) => destino.startsWith('shared/'),
 };
 
-const errores = [];
-for (const archivo of archivos(src)) {
-  if (archivo.endsWith('.test.ts')) continue;
-  const origen = ubicar(archivo);
-  const codigo = readFileSync(archivo, 'utf8');
-  for (const [, especificador] of codigo.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)) {
-    let destinoRuta;
-    if (especificador.startsWith('@/')) destinoRuta = join(src, especificador.slice(2));
-    else if (especificador.startsWith('.')) destinoRuta = resolve(dirname(archivo), especificador);
-    else continue; // paquete externo
-    const destino = ubicar(destinoRuta);
-    const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
-    if (!destino.modulo) continue; // archivo suelto de src, como global.css
+// import/export ... from, import '...', import('...') y require('...'). El primer grupo marca `import type`.
+const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?[\w\s{},*$]*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+const SDK = /^(react-native|expo)([-/]|$)|^@(expo|react-native[\w-]*)\//;
 
-    if (destino.modulo === origen.modulo) {
-      if (destino.resto === '' || destino.resto === 'index')
-        errores.push(`${donde}: un módulo no se importa a sí mismo por su index (ciclo)`);
-      const capa = (r) => r.split('/')[0];
-      if (capa(origen.resto) === 'ui' && capa(destino.resto) === 'data') errores.push(`${donde}: ui no importa data`);
-      if (capa(origen.resto) !== 'ui' && capa(destino.resto) === 'ui' && origen.resto !== 'index.ts')
-        errores.push(`${donde}: solo ui (y el index) importan ui`);
+const errores = [];
+const sinMigrar = [];
+for (const archivo of archivos(src)) {
+  const origen = ubicar(archivo);
+  const capaOrigen = origen.modulo?.startsWith('features/') ? capa(origen.resto) : null; // null fuera de una feature
+  const esReglas = capaOrigen === 'model' && /\/reglas\.[jt]s$/.test(origen.resto);
+
+  for (const [, soloTipo, especificador] of readFileSync(archivo, 'utf8').matchAll(IMPORTS)) {
+    const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
+    const error = (motivo) => errores.push(`${donde}: ${motivo}`);
+
+    if (!especificador.startsWith(ALIAS) && !especificador.startsWith('.')) {
+      if (capaOrigen && /^expo-router(\/|$)/.test(especificador)) error('una feature no navega, pide un contrato');
+      else if (['model', 'data'].includes(capaOrigen) && SDK.test(especificador)) error('el SDK se envuelve en platform');
+      else if (esReglas) error('reglas solo importa de su propio model');
       continue;
     }
-    if (destino.resto !== '' && destino.resto !== 'index')
-      errores.push(`${donde}: import profundo, usá la API pública de ${destino.modulo}`);
-    const capaOrigen = origen.modulo.split('/')[0];
-    if (!puede[capaOrigen]?.(destino.modulo, origen.modulo))
-      errores.push(`${donde}: ${capaOrigen} no puede depender de ${destino.modulo}`);
+
+    const destino = ubicar(
+      especificador.startsWith('.') ? resolve(dirname(archivo), especificador) : join(src, especificador.slice(ALIAS.length)),
+    );
+    const mismoModulo = destino.modulo === origen.modulo;
+    if (esReglas && !(mismoModulo && capa(destino.resto) === 'model')) error('reglas solo importa de su propio model');
+
+    if (!destino.modulo) {
+      const esCodigo = !/\.(?![jt]sx?$)\w+$/.test(especificador); // global.css o logo.png no cuentan
+      if (origen.modulo && esCodigo) sinMigrar.push(donde);
+      continue;
+    }
+    if (mismoModulo) {
+      if (destino.resto === '' || destino.resto === 'index') error('un módulo no se importa a sí mismo por su index (ciclo)');
+      if (capaOrigen === 'ui' && capa(destino.resto) === 'data') error('ui no importa data');
+      if (['model', 'data'].includes(capaOrigen) && capa(destino.resto) === 'ui') error('solo ui y el index importan ui');
+      if (capaOrigen === 'data' && capa(destino.resto) === 'model' && !soloTipo)
+        error('data importa de model solo tipos (import type)');
+      continue;
+    }
+    if (destino.resto !== '' && destino.resto !== 'index') error(`import profundo, usá la API pública de ${destino.modulo}`);
+    if (capaOrigen === 'model' && destino.modulo.startsWith('platform/'))
+      error('model no importa platform, llega por data o por contrato');
+    if (origen.modulo && !puede[capa(origen.modulo)](destino.modulo))
+      error(`${capa(origen.modulo)} no puede depender de ${destino.modulo}`);
   }
 }
 
+if (sinMigrar.length) console.log(`Aviso, imports hacia código fuera de la estructura:\n${sinMigrar.join('\n')}`);
 if (errores.length) {
   console.error(errores.join('\n'));
   process.exit(1);
