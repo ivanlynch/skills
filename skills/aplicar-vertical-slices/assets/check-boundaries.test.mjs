@@ -56,6 +56,7 @@ const permitidos = [
   ['app/_layout.tsx', "import '@/global.css';\nimport { deps } from '@/composicion';"],
   ['App.tsx', "import { A } from '@/features/a';"],
   ['components/Viejo.tsx', "import { Boton } from '@/shared/ui';"],
+  ['app/vieja.tsx', "import { Boton } from '@/components/boton';"],
 ];
 for (const [archivo, codigo] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {

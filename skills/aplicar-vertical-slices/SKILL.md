@@ -39,7 +39,7 @@ Con Expo Router, todo archivo dentro de `src/app/` es una pantalla, por eso la c
 
 ### 1. Entender el proyecto
 
-Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. Si el proyecto ya tiene otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea real lo toca. Usá el idioma de nombres que ya usa el equipo.
+Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. Si el proyecto ya tiene otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea cambia sus reglas. Si la tarea solo necesita un dato o un componente viejo, usalo donde está (ver "Casos borde"). Usá el idioma de nombres que ya usa el equipo.
 
 ### 2. Elegir la operación
 
@@ -56,7 +56,7 @@ Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` de
 
 El script espera el alias `@/` y los nombres de carpeta de la estructura de arriba. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script: lo que no reconoce no lo controla. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
 
-En un proyecto existente, el código que todavía está fuera de la estructura no hace fallar el chequeo. Si una feature lo importa, el script lo muestra como aviso: contáselo al usuario como lo que falta migrar.
+En un proyecto existente, el código que todavía está fuera de la estructura no hace fallar el chequeo. Si lo importa una feature, `platform/`, `shared/` o la composición, el script lo muestra como aviso: contáselo al usuario como lo que falta migrar. Las pantallas viejas de `app/` no generan avisos.
 
 Si una feature necesita compartir estado entre pantallas, copiá `assets/estado.ts` a `src/shared/estado/index.ts`.
 
@@ -66,6 +66,7 @@ Antes de dar la tarea por terminada, corré `npm run check:boundaries`, el typec
 
 ## Casos borde
 
+- **La feature necesita un dato que vive en código viejo**: declara el contrato igual que con otra feature y la composición lo cumple importando el código viejo, así la feature no cambia cuando ese código se migre. Si el dato está en un Context de React, la composición no lo puede leer: pasá ese estado a un store de `shared/estado` y dejá el hook con la misma firma, para no tocar las pantallas que lo usan.
 - **La feature necesita leer estado de otra para validar algo** (por ejemplo, el chat solo permite escribir con el pedido abierto): declara un contrato `pedidoAbierto(pedidoId): boolean` y la composición lo cumple con la API pública de la otra feature.
 - **Algo debe seguir vivo fuera de una pantalla** (por ejemplo, el seguimiento de ubicación mientras la ruta está activa): no lo arranques en un `useEffect` de una pantalla. Creá un flujo en `composicion/flujos/` y montalo una sola vez en el layout raíz.
 - **Un componente de `shared/ui` necesita un `headerRight` o una prop que depende de una feature**: la decisión va en la ruta o en el layout, no en `shared/ui`.

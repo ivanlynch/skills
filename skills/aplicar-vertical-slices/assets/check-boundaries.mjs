@@ -62,7 +62,8 @@ for (const archivo of archivos(src)) {
 
     if (!destino.modulo) {
       const esCodigo = !/\.(?![jt]sx?$)\w+$/.test(especificador); // global.css o logo.png no cuentan
-      if (origen.modulo && esCodigo) sinMigrar.push(donde);
+      // Las pantallas viejas viven en app/ y usan código viejo: avisar por cada una taparía lo que importa la estructura nueva.
+      if (origen.modulo && origen.modulo !== 'app' && esCodigo) sinMigrar.push(donde);
       continue;
     }
     if (mismoModulo) {
