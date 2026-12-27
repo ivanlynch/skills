@@ -11,7 +11,7 @@ Organiza una app React Native por features verticales. Cada feature es dueña de
 
 ```text
 src/
-  app/            # Expo Router: solo rutas finas. Sin Expo Router: app/navegacion
+  app/            # Expo Router: solo rutas finas. Sin Expo Router: el navegador
   composicion/    # conecta contratos con implementaciones; flujos/ coordina features
   features/<x>/
     index.ts      # API pública: lo único importable desde afuera
@@ -46,7 +46,7 @@ Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante
 - **Crear una feature.** Antes de crearla, confirmá que tiene un motivo propio para cambiar. Si comparte estado y reglas con otra (por ejemplo, la ruta y sus pedidos), es la misma feature. Seguí las plantillas de `references/ejemplos.md` en su orden: `model/reglas.ts` con su test, contrato, `data/`, casos de uso, `ui/`, `index.ts` y composición.
 - **Conectar dos features.** Elegí el mecanismo en este orden: un callback que la feature consumidora declara en su contrato; después, observación de estado de solo lectura más un flujo en `composicion/flujos/`; y si dos features necesitan los tipos de la otra, el límite está mal: uní las features o mové el concepto a una sola. No uses un bus de eventos.
 - **Agregar una capacidad del dispositivo.** Va en `platform/<capacidad>/index.ts`, con entradas y salidas genéricas (por ejemplo, una posición, no un pedido). La feature la usa desde `data/`, o la recibe por contrato desde la composición.
-- **Navegar entre features.** Ninguna feature conoce rutas. Recibe funciones como `abrirChat(pedidoId)` y la composición llama a `router.push`.
+- **Navegar entre features.** Ninguna feature conoce rutas. Recibe funciones como `abrirChat(pedidoId)` y la composición llama a `router.push`; sin Expo Router, navega con la referencia de navegación, que vive en `platform/navegacion`.
 - **Subir algo a `shared/`.** Solo si lo usan dos features con el mismo significado y se describe sin palabras del negocio. Si después empieza a tener ramas por tipo de pantalla, vuelve a la feature.
 - **Decidir dónde va un archivo.** Usá la tabla "Dónde va cada cosa" de `references/reglas.md`.
 
