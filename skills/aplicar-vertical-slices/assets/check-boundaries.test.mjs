@@ -5,9 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-function verificar(archivo, codigo) {
+function verificar(archivo, codigo, { conFeature = true } = {}) {
   const src = mkdtempSync(join(tmpdir(), 'fronteras-'));
   try {
+    if (conFeature) {
+      mkdirSync(join(src, 'features/a'), { recursive: true });
+      writeFileSync(join(src, 'features/a/index.ts'), '');
+    }
     mkdirSync(dirname(join(src, archivo)), { recursive: true });
     writeFileSync(join(src, archivo), codigo);
     return spawnSync(process.execPath, [join(import.meta.dirname, 'check-boundaries.mjs'), src], { encoding: 'utf8' });
@@ -37,6 +41,15 @@ const prohibidos = [
   ['platform/gps/index.ts', "import { red } from '@/platform/red';", /platform no puede depender/],
   ['shared/ui/x.ts', "import { gps } from '@/platform/gps';", /shared no puede depender/],
   ['components/Viejo.tsx', "import { X } from '@/features/a/ui/X';", /import profundo/],
+  ['features/a/ui/x.tsx', "import * as Location from 'expo-location';", /expo-location: paquete no permitido ahí: envolvelo en platform/],
+  ['features/a/ui/x.tsx', "import { useNavigation } from '@react-navigation/native';", /paquete no permitido ahí/],
+  ['features/a/hooks/x.ts', "import { api } from '../data/api';", /hooks\/x\.ts: .*capas ui, model y data/],
+  ['features/a/x.ts', '', /a\/x\.ts: .*capas ui, model y data/],
+  ['features/a/model/x.ts', "import { Boton } from '@/shared/ui';", /model no importa shared\/ui/],
+  ['features/a/data/x.ts', "import { Boton } from '@/shared/ui';", /data no importa shared\/ui/],
+  ['shared/ui/x.ts', "import { router } from 'expo-router';", /paquete no permitido ahí/],
+  ['features/a/ui/x.tsx', "import { s } from '~/features/b/model/store';", /usá el alias @\/ o corregilo/],
+  ['composicion/x.ts', "import { B } from 'src/features/b';", /usá el alias @\/ o corregilo/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {
@@ -57,6 +70,8 @@ const permitidos = [
   ['App.tsx', "import { A } from '@/features/a';"],
   ['components/Viejo.tsx', "import { Boton } from '@/shared/ui';"],
   ['app/vieja.tsx', "import { Boton } from '@/components/boton';"],
+  ['shared/estado/index.ts', "import { useSyncExternalStore } from 'react';"],
+  ['platform/gps/index.ts', "import * as Location from 'expo-location';"],
 ];
 for (const [archivo, codigo] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {
@@ -69,4 +84,10 @@ test('avisa, sin fallar, cuando un módulo usa código viejo', () => {
   const { status, stdout } = verificar('features/a/ui/x.tsx', "import { fecha } from '@/utils/fecha';");
   assert.equal(status, 0);
   assert.match(stdout, /fuera de la estructura:\n.*utils\/fecha/);
+});
+
+test('falla si no encuentra ninguna feature', () => {
+  const { status, stderr } = verificar('composicion/x.ts', '', { conFeature: false });
+  assert.equal(status, 1);
+  assert.match(stderr, /fronteras-\w+: no encontré ninguna feature/);
 });
