@@ -57,7 +57,7 @@ Siempre son privados los stores, los repositorios, los DTOs, los mappers, los co
 
 ## Estado, errores y sesión
 
-**Estado.** Cada dato tiene una sola feature dueña y solo ella lo escribe. En un caso de uso con `await`, el store se lee después de esperar: si se lee antes, al escribir se pisa cualquier cambio que haya ocurrido en el medio. Si el caso de uso guarda en el backend, la regla se valida antes de guardar y el backend rechaza los duplicados, porque dos llamadas a la vez pasan la validación.
+**Estado.** Cada dato tiene una sola feature dueña y solo ella lo escribe. En un caso de uso con `await`, el store se lee después de esperar: si se lee antes, al escribir se pisa cualquier cambio que haya ocurrido en el medio. Si el caso de uso guarda en el backend, la regla se valida antes de guardar y el backend rechaza los duplicados, porque dos llamadas a la vez pasan la validación. Una vez que el backend aceptó, la acción ya no se rechaza: al store releído se le aplica un cambio que no lanza, sin volver a validar, y que conserva lo que cambió mientras se guardaba. Si la sesión cambió mientras se guardaba, no se escribe nada ni se muestra un error.
 
 **Errores.** Las reglas y los casos de uso lanzan `Error` con un mensaje para el usuario y `ui/` lo muestra. `data/` traduce los errores técnicos antes de que lleguen a `model/`.
 
