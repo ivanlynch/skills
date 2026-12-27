@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-function verificar(archivo, codigo, { conFeature = true } = {}) {
+const SCRIPT = join(import.meta.dirname, 'check-boundaries.mjs');
+
+function verificar(archivo, codigo, { conFeature = true, script = SCRIPT } = {}) {
   const src = mkdtempSync(join(tmpdir(), 'fronteras-'));
   try {
     if (conFeature) {
@@ -14,7 +16,7 @@ function verificar(archivo, codigo, { conFeature = true } = {}) {
     }
     mkdirSync(dirname(join(src, archivo)), { recursive: true });
     writeFileSync(join(src, archivo), codigo);
-    return spawnSync(process.execPath, [join(import.meta.dirname, 'check-boundaries.mjs'), src], { encoding: 'utf8' });
+    return spawnSync(process.execPath, [script, src], { encoding: 'utf8' });
   } finally {
     rmSync(src, { recursive: true });
   }
@@ -72,6 +74,7 @@ const permitidos = [
   ['app/vieja.tsx', "import { Boton } from '@/components/boton';"],
   ['shared/estado/index.ts', "import { useSyncExternalStore } from 'react';"],
   ['platform/gps/index.ts', "import * as Location from 'expo-location';"],
+  ['features/a/ui/x.tsx', "import { useState } from 'react';\nimport { jsx } from 'react/jsx-runtime';"],
 ];
 for (const [archivo, codigo] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {
@@ -79,6 +82,30 @@ for (const [archivo, codigo] of permitidos)
     assert.equal(status, 0);
     assert.equal(stdout, 'Fronteras OK\n');
   });
+
+test('permite un paquete con scope por su nombre completo', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fronteras-script-'));
+  try {
+    const script = join(dir, 'check-boundaries.mjs');
+    const original = readFileSync(SCRIPT, 'utf8');
+    const copia = original.replace('const PERMITIDOS = [', "const PERMITIDOS = ['@tanstack/react-query', ");
+    assert.notEqual(copia, original);
+    writeFileSync(script, copia);
+    for (const [archivo, codigo] of [
+      ['features/a/ui/x.tsx', "import { useQuery } from '@tanstack/react-query';\nimport x from '@tanstack/react-query/build';"],
+      ['shared/ui/x.ts', "import { useQuery } from '@tanstack/react-query';"],
+    ]) {
+      const { status, stdout } = verificar(archivo, codigo, { script });
+      assert.equal(status, 0);
+      assert.equal(stdout, 'Fronteras OK\n');
+    }
+    const { status, stderr } = verificar('features/a/ui/x.tsx', "import x from '@tanstack/react-query-devtools';", { script });
+    assert.equal(status, 1);
+    assert.match(stderr, /@tanstack\/react-query-devtools: paquete no permitido ahí/);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
 
 test('avisa, sin fallar, cuando un módulo usa código viejo', () => {
   const { status, stdout } = verificar('features/a/ui/x.tsx', "import { fecha } from '@/utils/fecha';");

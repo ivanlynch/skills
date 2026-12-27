@@ -67,12 +67,12 @@ for (const archivo of archivos(src)) {
     }
 
     if (!especificador.startsWith(ALIAS) && !especificador.startsWith('.')) {
-      const paquete = especificador.split('/')[0];
+      const permitido = PERMITIDOS.some((p) => especificador === p || especificador.startsWith(`${p}/`));
       if (OTRO_ALIAS.test(especificador)) error(`usá el alias ${ALIAS} o corregilo en el script`);
       else if (capaOrigen && /^expo-router(\/|$)/.test(especificador)) error('una feature no navega, pide un contrato');
       else if (['model', 'data'].includes(capaOrigen) && SDK.test(especificador)) error('el SDK se envuelve en platform');
       else if (esReglas) error('reglas solo importa de su propio model');
-      else if (/^(features|shared)\//.test(origen.modulo) && !PERMITIDOS.includes(paquete))
+      else if (/^(features|shared)\//.test(origen.modulo) && !permitido)
         error('paquete no permitido ahí: envolvelo en platform/ o sumalo a PERMITIDOS en el script');
       continue;
     }
