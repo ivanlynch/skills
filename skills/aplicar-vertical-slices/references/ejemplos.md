@@ -74,7 +74,7 @@ export async function cargarRuta() {
   if (store.leer()) return;
   const pedidaEn = sesion;
   const ruta = await obtenerRutaAsignada();
-  if (pedidaEn === sesion) store.escribir(ruta);
+  if (pedidaEn === sesion && !store.leer()) store.escribir(ruta); // otro componente pudo cargarla mientras se esperaba
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
