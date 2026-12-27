@@ -64,8 +64,17 @@ import * as reglas from './reglas';
 const store = crearStore<reglas.Ruta | null>(null);
 export const useRuta = () => useStore(store);
 
+let sesion = 0;
+export function vaciarReparto() {
+  sesion++;
+  store.escribir(null);
+}
+
 export async function cargarRuta() {
-  if (!store.leer()) store.escribir(await obtenerRutaAsignada());
+  if (store.leer()) return;
+  const pedidaEn = sesion;
+  const ruta = await obtenerRutaAsignada();
+  if (pedidaEn === sesion) store.escribir(ruta);
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
@@ -124,7 +133,7 @@ export function ListaPedidos({ deps }: Props) {
 // features/reparto/index.ts
 export { ListaPedidos } from './ui/ListaPedidos';
 export { DetallePedido } from './ui/DetallePedido';
-export { observarContextoRuta, pedidoAbierto } from './model/reparto';
+export { observarContextoRuta, pedidoAbierto, vaciarReparto } from './model/reparto';
 export type { ContextoRuta } from './model/reparto';
 export type { DependenciasReparto } from './model/dependencias';
 ```
@@ -150,10 +159,27 @@ export const dependenciasChat: DependenciasChat = { pedidoAbierto };
 ```
 
 ```ts
+// composicion/sesion.ts — observarToken, de la feature sesion, avisa el token actual y cada cambio, con null al salir
+import { vaciarReparto } from '@/features/reparto';
+import { observarToken } from '@/features/sesion';
+import { usarToken } from '@/platform/red';
+
+export function conectarSesion(): () => void {
+  return observarToken((token) => {
+    usarToken(token);
+    if (!token) vaciarReparto();
+  });
+}
+```
+
+```ts
 // composicion/index.ts — lo que importan las rutas
 export { iniciarFlujoOperarRuta } from './flujos/operar-ruta';
 export { dependenciasChat, dependenciasReparto } from './dependencias';
+export { conectarSesion } from './sesion';
 ```
+
+`conectarSesion` se monta una sola vez en el layout raíz: `useEffect(conectarSesion, [])`.
 
 ## Flujo entre features
 
