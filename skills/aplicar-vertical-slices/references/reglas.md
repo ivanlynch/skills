@@ -35,13 +35,13 @@
 |---|---|---|
 | `app/` (rutas) | `composicion/`; `index.ts` de features, `platform/*` y `shared/*` | Internos de cualquier módulo |
 | `composicion/` | `index.ts` de features, `platform/*` y `shared/*` | `app/`, internos de cualquier módulo |
-| `features/x` | Sus propios archivos; `index.ts` de `platform/*` y `shared/*` | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/` |
+| `features/x` | Sus propios archivos, solo en `index.ts`, `ui/`, `model/` y `data/`; `index.ts` de `platform/*` y `shared/*`; los paquetes externos de la lista `PERMITIDOS` del script | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/`; otros paquetes externos |
 | `platform/x` | Sus propios archivos | Features, `shared/`, `app/`, `composicion/` |
-| `shared/x` | Otros módulos de `shared/` | Todo lo demás |
+| `shared/x` | Otros módulos de `shared/`; los paquetes externos de la lista `PERMITIDOS` del script | Todo lo demás |
 | `ui/` de una feature | `model/` | `data/` |
-| `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `react-native`, `expo-*` |
+| `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, `react-native`, `expo-*` |
 | `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluido React |
-| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `react-native`, `expo-*` |
+| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `shared/ui`, `react-native`, `expo-*` |
 
 Además, ninguna feature importa `expo-router`: la navegación entra por contrato. `composicion/` tampoco importa `app/`, porque las rutas la importan a ella.
 

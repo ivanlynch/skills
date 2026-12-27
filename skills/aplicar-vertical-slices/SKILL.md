@@ -54,7 +54,7 @@ Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante
 
 Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. No necesita dependencias y comprueba todas las reglas de la tabla "Dependencias permitidas" de `references/reglas.md`. Si el proyecto ya tiene una copia, comparala con la del skill y actualizala si quedó vieja.
 
-El script espera el alias `@/` y los nombres de carpeta de la estructura de arriba. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script: lo que no reconoce no lo controla. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
+El script espera el alias `@/` y los nombres de carpeta de la estructura de arriba. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
 
 En un proyecto existente, el código que todavía está fuera de la estructura no hace fallar el chequeo. Si lo importa una feature, `platform/`, `shared/` o la composición, el script lo muestra como aviso: contáselo al usuario como lo que falta migrar. Las pantallas viejas de `app/` no generan avisos.
 

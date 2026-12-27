@@ -4,6 +4,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
+const PERMITIDOS = ['react', 'react-native']; // únicos paquetes externos para features y shared
+// Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
+const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#])(features|platform|shared|composicion|app)\/./;
 const src = resolve(process.argv[2] ?? 'src');
 const archivos = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -37,20 +40,30 @@ const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?[\w\s{},*$]*?from\s*|\bimport
 const SDK = /^(react-native|expo)([-/]|$)|^@(expo|react-native[\w-]*)\//;
 
 const errores = [];
+let hayFeatures = false;
 const sinMigrar = [];
 for (const archivo of archivos(src)) {
   const origen = ubicar(archivo);
   const capaOrigen = origen.modulo?.startsWith('features/') ? capa(origen.resto) : null; // null fuera de una feature
   const esReglas = capaOrigen === 'model' && /\/reglas\.[jt]s$/.test(origen.resto);
+  if (origen.modulo?.startsWith('features/') && origen.resto) {
+    hayFeatures = true;
+    if (!/^(ui|model|data)\/|^index\.[jt]sx?$/.test(origen.resto))
+      errores.push(`${relative(process.cwd(), archivo)}: en una feature solo van index.ts y las capas ui, model y data`);
+  }
 
   for (const [, soloTipo, especificador] of readFileSync(archivo, 'utf8').matchAll(IMPORTS)) {
     const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
     const error = (motivo) => errores.push(`${donde}: ${motivo}`);
 
     if (!especificador.startsWith(ALIAS) && !especificador.startsWith('.')) {
-      if (capaOrigen && /^expo-router(\/|$)/.test(especificador)) error('una feature no navega, pide un contrato');
+      const paquete = especificador.split('/')[0];
+      if (OTRO_ALIAS.test(especificador)) error(`usá el alias ${ALIAS} o corregilo en el script`);
+      else if (capaOrigen && /^expo-router(\/|$)/.test(especificador)) error('una feature no navega, pide un contrato');
       else if (['model', 'data'].includes(capaOrigen) && SDK.test(especificador)) error('el SDK se envuelve en platform');
       else if (esReglas) error('reglas solo importa de su propio model');
+      else if (/^(features|shared)\//.test(origen.modulo) && !PERMITIDOS.includes(paquete))
+        error('paquete no permitido ahí: envolvelo en platform/ o sumalo a PERMITIDOS en el script');
       continue;
     }
 
@@ -59,6 +72,8 @@ for (const archivo of archivos(src)) {
     );
     const mismoModulo = destino.modulo === origen.modulo;
     if (esReglas && !(mismoModulo && capa(destino.resto) === 'model')) error('reglas solo importa de su propio model');
+
+    if (['model', 'data'].includes(capaOrigen) && destino.modulo === 'shared/ui') error(`${capaOrigen} no importa shared/ui`);
 
     if (!destino.modulo) {
       const esCodigo = !/\.(?![jt]sx?$)\w+$/.test(especificador); // global.css o logo.png no cuentan
@@ -81,6 +96,8 @@ for (const archivo of archivos(src)) {
       error(`${capa(origen.modulo)} no puede depender de ${destino.modulo}`);
   }
 }
+
+if (!hayFeatures) errores.push(`${src}: no encontré ninguna feature en features/`);
 
 if (sinMigrar.length) console.log(`Aviso, imports hacia código fuera de la estructura:\n${sinMigrar.join('\n')}`);
 if (errores.length) {
