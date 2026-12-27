@@ -41,7 +41,8 @@ const puede = {
 };
 
 // import/export ... from, import '...', import('...') y require('...'). El primer grupo marca `import type`.
-const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?[\w\s{},*$]*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+// Cada comentario se lee de una sola forma; si no, una lista de `export` comentada cuelga el chequeo.
+const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
 const SDK = /^(react-native|expo)([-/]|$)|^@(expo|react-native[\w-]*)\//;
 
 const errores = [];

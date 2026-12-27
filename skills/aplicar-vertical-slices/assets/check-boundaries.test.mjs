@@ -16,11 +16,13 @@ function verificar(archivo, codigo, { conFeature = true, script = SCRIPT } = {})
     }
     mkdirSync(dirname(join(src, archivo)), { recursive: true });
     writeFileSync(join(src, archivo), codigo);
-    return spawnSync(process.execPath, [script, src], { encoding: 'utf8' });
+    return spawnSync(process.execPath, [script, src], { encoding: 'utf8', timeout: 10_000 });
   } finally {
     rmSync(src, { recursive: true });
   }
 }
+
+const listaComentada = (comentario) => `export {\n${Array.from({ length: 30 }, (_, i) => `  n${i}, ${comentario}`).join('\n')}\n};`;
 
 const prohibidos = [
   ['features/a/ui/x.tsx', "import type { B } from '@/features/b';", /features no puede depender/],
@@ -52,6 +54,9 @@ const prohibidos = [
   ['shared/ui/x.ts', "import { router } from 'expo-router';", /paquete no permitido ahí/],
   ['features/a/ui/x.tsx', "import { s } from '~/features/b/model/store';", /usá el alias @\/ o corregilo/],
   ['composicion/x.ts', "import { B } from 'src/features/b';", /usá el alias @\/ o corregilo/],
+  ['features/a/ui/x.tsx', "import {\n  B, // arranca el GPS\n} from '@/features/b';", /features no puede depender de features\/b/],
+  ['features/a/ui/x.tsx', "export {\n  B, /* arranca el GPS */\n} from '@/features/b';", /features no puede depender de features\/b/],
+  ['features/a/ui/x.tsx', "import {\n  B, // viene from 'react'\n} from '@/features/b';", /features no puede depender de features\/b/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {
@@ -75,6 +80,8 @@ const permitidos = [
   ['shared/estado/index.ts', "import { useSyncExternalStore } from 'react';"],
   ['platform/gps/index.ts', "import * as Location from 'expo-location';"],
   ['features/a/ui/x.tsx', "import { useState } from 'react';\nimport { jsx } from 'react/jsx-runtime';"],
+  ['features/a/model/x.ts', listaComentada('// arranca el GPS')],
+  ['features/a/model/x.ts', listaComentada('/* arranca el GPS */')],
 ];
 for (const [archivo, codigo] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {
