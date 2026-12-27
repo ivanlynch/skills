@@ -91,3 +91,31 @@ test('falla si no encuentra ninguna feature', () => {
   assert.equal(status, 1);
   assert.match(stderr, /fronteras-\w+: no encontré ninguna feature/);
 });
+
+function correr(carpeta) {
+  return spawnSync(process.execPath, [join(import.meta.dirname, 'check-boundaries.mjs'), carpeta], { encoding: 'utf8' });
+}
+
+test('falla si el alias repite la carpeta verificada', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'fronteras-'));
+  try {
+    for (const carpeta of ['src', 'fuente']) {
+      const base = join(raiz, carpeta);
+      mkdirSync(join(base, 'features/a'), { recursive: true });
+      writeFileSync(join(base, 'features/a/index.ts'), `import { s } from '@/${carpeta}/features/b/model/store';`);
+      const { status, stdout, stderr } = correr(base);
+      assert.equal(status, 1);
+      assert.match(stderr, new RegExp(`a/index\\.ts → @/${carpeta}/features/b/model/store: .*apuntar a ${carpeta}; importá sin repetir`));
+      assert.equal(stdout, '');
+    }
+  } finally {
+    rmSync(raiz, { recursive: true });
+  }
+});
+
+test('falla con un mensaje claro si la carpeta no existe', () => {
+  const { status, stderr } = correr(join(tmpdir(), 'fronteras-no-existe', 'src'));
+  assert.equal(status, 1);
+  assert.match(stderr, /fronteras-no-existe\/src: la carpeta a verificar no existe/);
+  assert.doesNotMatch(stderr, /ENOENT/);
+});

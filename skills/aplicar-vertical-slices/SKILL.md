@@ -60,7 +60,7 @@ Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` de
 
 Corré el chequeo antes de escribir código. Si ya hay violaciones, anotalas y contáselas al usuario, sin corregirlas.
 
-El script espera el alias `@/` y los nombres de carpeta de la estructura de arriba. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
+El script espera el alias `@/` apuntando a `src/` y los nombres de carpeta de la estructura de arriba. Comprobá en `tsconfig.json` a qué carpeta apunta el alias, no solo su prefijo. Si apunta a la raíz (`@/*` hacia `./*`), cambiá sus rutas a `["./src/*", "./*"]`, para que busque primero en `src/` y después en la raíz: lo nuevo se importa como `@/features/...` y los imports viejos siguen funcionando. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
 
 En un proyecto existente, el código que todavía está fuera de la estructura no hace fallar el chequeo. Si lo importa una feature, `platform/`, `shared/` o la composición, el script lo muestra como aviso: contáselo al usuario como lo que falta migrar. Las pantallas viejas de `app/` no generan avisos.
 
