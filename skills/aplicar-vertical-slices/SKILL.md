@@ -39,7 +39,11 @@ Con Expo Router, todo archivo dentro de `src/app/` es una pantalla, por eso la c
 
 ### 1. Entender el proyecto
 
-Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. Si el proyecto ya tiene otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea cambia sus reglas. Si la tarea solo necesita un dato o un componente viejo, usalo donde está (ver "Casos borde"). Usá el idioma de nombres que ya usa el equipo.
+Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante de `src/composicion/`. El proyecto usa esta arquitectura si sus features exponen un `index.ts` y hay una carpeta de composición: una carpeta `features/` sola no alcanza.
+
+Si no la usa y el usuario no la pidió, preguntale si quiere adoptarla antes de cambiar nada; si no quiere, hacé la tarea con la estructura que el proyecto ya tiene y no sigas este flujo.
+
+Si la adopta en un proyecto con otra estructura, no la reescribas entera: el código nuevo nace con estas reglas y lo viejo se mueve a su feature cuando una tarea cambia sus reglas. Si la tarea solo necesita un dato o un componente viejo, usalo donde está (ver "Casos borde"). Usá el idioma de nombres que ya usa el equipo.
 
 ### 2. Elegir la operación
 
@@ -54,6 +58,8 @@ Leé `package.json` y la carpeta `src/`. Si hay Expo Router, aplicá la variante
 
 Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. No necesita dependencias y comprueba todas las reglas de la tabla "Dependencias permitidas" de `references/reglas.md`. Si el proyecto ya tiene una copia, comparala con la del skill y actualizala si quedó vieja.
 
+Corré el chequeo antes de escribir código. Si ya hay violaciones, anotalas y contáselas al usuario, sin corregirlas.
+
 El script espera el alias `@/` y los nombres de carpeta de la estructura de arriba. Si el proyecto usa otro alias o tradujo los nombres (por ejemplo, `composition/`), cambialos en el script. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
 
 En un proyecto existente, el código que todavía está fuera de la estructura no hace fallar el chequeo. Si lo importa una feature, `platform/`, `shared/` o la composición, el script lo muestra como aviso: contáselo al usuario como lo que falta migrar. Las pantallas viejas de `app/` no generan avisos.
@@ -62,7 +68,7 @@ Si una feature necesita compartir estado entre pantallas, copiá `assets/estado.
 
 ### 4. Verificar
 
-Antes de dar la tarea por terminada, corré `npm run check:boundaries`, el typecheck (`npx tsc --noEmit`) y los tests de reglas puras. Las reglas en `model/reglas.ts` no importan React ni plataforma, así que se testean con `node --test` sin dependencias. Si el chequeo de fronteras falla, corregí el diseño (contrato, flujo o feature mal cortada), no el script.
+Antes de dar la tarea por terminada, corré `npm run check:boundaries`, el typecheck (`npx tsc --noEmit`) y los tests de reglas puras. Las reglas en `model/reglas.ts` no importan React ni plataforma, así que se testean con `node --test` sin dependencias. Si el chequeo de fronteras muestra violaciones nuevas, las que no estaban en la corrida del paso 3, corregí el diseño (contrato, flujo o feature mal cortada), no el script. Las que ya existían no impiden terminar la tarea.
 
 ## Casos borde
 
