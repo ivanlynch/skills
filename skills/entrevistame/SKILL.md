@@ -1,6 +1,6 @@
 ---
 name: entrevistame
-description: Activa una entrevista para aclarar una idea, decisión o propuesta. Usar solo cuando el usuario invoque `/entrevistame` explícitamente.
+description: Entrevista al usuario para aclarar ideas, decisiones o propuestas imprecisas. Usar solo cuando invoque `/entrevistame` explícitamente.
 ---
 
 # Entrevistame
