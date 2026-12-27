@@ -1,13 +1,18 @@
 // Verifica las fronteras entre módulos y capas de la arquitectura vertical slices. Sin dependencias: lee los imports con una regex.
 // Uso: node scripts/check-boundaries.mjs [carpeta], por defecto src.
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
 const PERMITIDOS = ['react', 'react-native']; // únicos paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
 const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#])(features|platform|shared|composicion|app)\/./;
 const src = resolve(process.argv[2] ?? 'src');
+if (!existsSync(src)) {
+  console.error(`${src}: la carpeta a verificar no existe`);
+  process.exit(1);
+}
+const carpeta = basename(src);
 const archivos = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
@@ -55,6 +60,11 @@ for (const archivo of archivos(src)) {
   for (const [, soloTipo, especificador] of readFileSync(archivo, 'utf8').matchAll(IMPORTS)) {
     const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
     const error = (motivo) => errores.push(`${donde}: ${motivo}`);
+
+    if (`${especificador}/`.startsWith(`${ALIAS}${carpeta}/`)) {
+      error(`el alias ${ALIAS} tiene que apuntar a ${carpeta}; importá sin repetir ${carpeta}/`);
+      continue;
+    }
 
     if (!especificador.startsWith(ALIAS) && !especificador.startsWith('.')) {
       const paquete = especificador.split('/')[0];
