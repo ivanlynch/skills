@@ -5,7 +5,7 @@ Ejemplos tomados de una app de reparto con tres features (`reparto`, `seguimient
 ## Regla pura y su test
 
 ```ts
-// features/reparto/model/reglas.ts — sin React, sin red, sin plataforma
+// features/reparto/model/reglas.ts — sin framework, sin red, sin plataforma
 export interface Ruta { id: string; activa: boolean; pedidoEnCursoId: string | null }
 
 export function iniciarRuta(ruta: Ruta, ubicacionActiva: boolean): Ruta {
@@ -56,13 +56,17 @@ export async function obtenerRutaAsignada(): Promise<Ruta> {
 
 ```ts
 // features/reparto/model/reparto.ts
-import { crearStore, useStore } from '@/shared/estado';
+import { crearStore } from '@/shared/estado';
 import { obtenerRutaAsignada } from '../data/rutas';
 import type { DependenciasReparto } from './dependencias';
 import * as reglas from './reglas';
 
 const store = crearStore<reglas.Ruta | null>(null);
-export const useRuta = () => useStore(store);
+
+export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () => void {
+  alCambiar(store.leer());
+  return store.suscribir(() => alCambiar(store.leer()));
+}
 
 let sesion = 0;
 export function vaciarReparto() {
@@ -91,41 +95,13 @@ export const pedidoAbierto = (pedidoId: string) => store.leer()?.pedidoEnCursoId
 export type ContextoRuta = { rutaId: string; activa: boolean; pedidoEnCursoId: string | null } | null;
 
 export function observarContextoRuta(alCambiar: (contexto: ContextoRuta) => void): () => void {
-  const emitir = () => {
-    const r = store.leer();
-    alCambiar(r && { rutaId: r.id, activa: r.activa, pedidoEnCursoId: r.pedidoEnCursoId });
-  };
-  emitir();
-  return store.suscribir(emitir);
+  return observarRuta((r) => alCambiar(r && { rutaId: r.id, activa: r.activa, pedidoEnCursoId: r.pedidoEnCursoId }));
 }
 ```
 
 ## Pantalla
 
-```tsx
-// features/reparto/ui/ListaPedidos.tsx — recibe el contrato por la prop deps y muestra el motivo si una regla rechaza la acción
-import { useEffect } from 'react';
-import { Alert, Button, Text, View } from 'react-native';
-import type { DependenciasReparto } from '../model/dependencias';
-import { cargarRuta, iniciarRuta, useRuta } from '../model/reparto';
-
-type Props = { deps: Pick<DependenciasReparto, 'ubicacionDisponible'> };
-
-const mostrarError = (e: Error) => Alert.alert('No se pudo completar', e.message);
-
-export function ListaPedidos({ deps }: Props) {
-  const ruta = useRuta();
-  useEffect(() => void cargarRuta().catch(mostrarError), []);
-
-  if (!ruta) return <Text>Cargando la ruta…</Text>;
-  return (
-    <View>
-      <Text>{ruta.activa ? 'Ruta en curso' : 'Ruta sin iniciar'}</Text>
-      <Button title="Iniciar ruta" disabled={ruta.activa} onPress={() => iniciarRuta(deps).catch(mostrarError)} />
-    </View>
-  );
-}
-```
+`features/reparto/ui/ListaPedidos` recibe por `deps` la parte del contrato que usa (`ubicacionDisponible`). Al mostrarse llama a `observarRuta`, conectada con el mecanismo de su framework, y a `cargarRuta`; al cerrarse deja de observar. El botón para iniciar la ruta llama a `iniciarRuta(deps)` y, si una carga o una regla fallan, muestra el mensaje del error. Sin reglas, sin `data/`, sin escribir el store y sin rutas.
 
 ## API pública
 
@@ -142,15 +118,15 @@ export type { DependenciasReparto } from './model/dependencias';
 
 ```ts
 // composicion/dependencias.ts — único lugar que conoce features, navegación y plataforma
-import { router } from 'expo-router';
 import type { DependenciasChat } from '@/features/chat-consumidor';
 import { cargarRuta, pedidoAbierto, type DependenciasReparto } from '@/features/reparto';
 import { abrirDireccion } from '@/platform/mapas';
+import { navegar } from '@/platform/navegacion';
 import { ubicacionDisponible } from '@/platform/ubicacion';
 
 export const dependenciasReparto: DependenciasReparto = {
-  abrirPedido: (id) => router.push({ pathname: '/pedido/[id]', params: { id } }),
-  abrirChat: (pedidoId) => router.push({ pathname: '/chat/[pedidoId]', params: { pedidoId } }),
+  abrirPedido: (id) => navegar('pedido', { id }),
+  abrirChat: (pedidoId) => navegar('chat', { pedidoId }),
   abrirMapa: abrirDireccion,
   ubicacionDisponible,
 };
@@ -184,7 +160,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`conectarSesion` se monta una sola vez en el layout raíz: `useEffect(conectarSesion, [])`.
+`app/` llama a `conectarSesion()` una sola vez al arrancar.
 
 ## Flujo entre features
 
@@ -209,30 +185,20 @@ export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void
 }
 ```
 
-El flujo se monta una sola vez en el layout raíz: `useEffect(() => iniciarFlujoOperarRuta(mostrarError), [])`. Como el flujo no tiene pantalla, `mostrarError` es la función que muestra el error al usuario, por ejemplo con `Alert`. Los comandos se encolan porque detener puede llegar mientras iniciar todavía espera. Además, el flujo recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
+`app/` llama a `iniciarFlujoOperarRuta(mostrarError)` una sola vez al arrancar. Como el flujo no tiene pantalla, `mostrarError` es la función que muestra el error al usuario. Los comandos se encolan porque detener puede llegar mientras iniciar todavía espera. Además, el flujo recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
 
-## Ruta de Expo Router
+## Ruta
 
-```tsx
-// app/pedido/[id].tsx — solo importa la pantalla pública y le pasa dependencias
-import { useLocalSearchParams } from 'expo-router';
-import { dependenciasReparto } from '@/composicion';
-import { DetallePedido } from '@/features/reparto';
-
-export default function PantallaPedido() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <DetallePedido pedidoId={id} deps={dependenciasReparto} />;
-}
-```
+La ruta de un pedido, en `app/`, recibe el id del pedido de la navegación y muestra `DetallePedido`, importada de `@/features/reparto`, pasándole `pedidoId` y `deps={dependenciasReparto}`, de `@/composicion`. No tiene reglas, estado ni acceso a datos.
 
 ## Capacidad de plataforma
 
 ```ts
 // platform/ubicacion/index.ts — devuelve posiciones, no sabe qué es un pedido
-import * as Location from 'expo-location';
+import * as gps from 'marco-ubicacion'; // el paquete que use el proyecto
 
 export async function ubicacionDisponible(): Promise<boolean> {
-  if (!(await Location.hasServicesEnabledAsync())) return false;
-  return (await Location.requestForegroundPermissionsAsync()).granted;
+  if (!(await gps.servicioActivo())) return false;
+  return (await gps.pedirPermiso()).concedido;
 }
 ```
