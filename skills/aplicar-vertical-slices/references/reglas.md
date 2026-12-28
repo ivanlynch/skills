@@ -8,7 +8,7 @@
 
 **Shared/ui.** Componentes visuales con el mismo significado en cualquier pantalla: botón, input, texto con tema. No hace fetch, no navega, no tiene textos de negocio.
 
-**Shared/estado.** Store mínimo sobre `useSyncExternalStore`. Existe cuando alguna feature comparte estado entre pantallas; cada feature crea su propio store con él.
+**Shared/estado.** Store mínimo con `leer`, `escribir` y `suscribir`. Existe cuando alguna feature comparte estado entre pantallas; cada feature crea su propio store con él.
 
 **Composición.** El único lugar que conoce a todas las features. Conecta lo que una feature necesita con lo que otra ofrece o con `platform/`, y resuelve la navegación entre features.
 
@@ -20,7 +20,7 @@
 
 | Qué | Dónde | Dónde no |
 |---|---|---|
-| Pantalla | `features/<dueña>/ui/`; la ruta de Expo Router solo la importa y le pasa dependencias | `app/` con lógica, `shared/` |
+| Pantalla | `features/<dueña>/ui/`; la ruta solo la importa y le pasa dependencias | `app/` con lógica, `shared/` |
 | Regla de negocio | `features/<dueña>/model/reglas.ts`, pura | Componentes de UI; copiada en otra feature |
 | Validación de formulario | `ui/` de la feature | `model/`, salvo que también deba cumplirse fuera del formulario |
 | Validación final | El caso de uso en `model/` la aplica siempre; la UI puede anticiparla | Solo en la UI |
@@ -35,15 +35,15 @@
 |---|---|---|
 | `app/` (rutas) | `composicion/`; `index.ts` de features, `platform/*` y `shared/*` | Internos de cualquier módulo |
 | `composicion/` | `index.ts` de features, `platform/*` y `shared/*` | `app/`, internos de cualquier módulo |
-| `features/x` | Sus propios archivos, solo en `index.ts`, `ui/`, `model/` y `data/`; `index.ts` de `platform/*` y `shared/*`; los paquetes externos de la lista `PERMITIDOS` del script | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/`; otros paquetes externos |
+| `features/x` | Sus propios archivos, solo en `index.ts`, `ui/`, `model/` y `data/`; `index.ts` de `platform/*` y `shared/*`; los paquetes de `PERMITIDOS` y, solo desde `ui/`, los de `FRAMEWORK_UI` | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/`; otros paquetes externos |
 | `platform/x` | Sus propios archivos | Features, `shared/`, `app/`, `composicion/` |
-| `shared/x` | Otros módulos de `shared/`; los paquetes externos de la lista `PERMITIDOS` del script | Todo lo demás |
+| `shared/x` | Otros módulos de `shared/`; los paquetes de `PERMITIDOS` y, solo desde `shared/ui`, los de `FRAMEWORK_UI` | Todo lo demás |
 | `ui/` de una feature | `model/` | `data/` |
-| `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, `react-native`, `expo-*` |
-| `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluido React |
-| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `shared/ui`, `react-native`, `expo-*` |
+| `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, el framework de interfaz |
+| `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluidos los paquetes |
+| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `shared/ui`, el framework de interfaz |
 
-Además, ninguna feature importa `expo-router`: la navegación entra por contrato. `composicion/` tampoco importa `app/`, porque las rutas la importan a ella.
+El paquete que navega va en `platform/`; las features navegan por contrato. `composicion/` tampoco importa `app/`, porque las rutas la importan a ella.
 
 `model/` importa `data/` directamente, sin una interfaz en el medio. Se eligió así porque lo que más conviene probar ya está aislado en `reglas.ts` y la inversión agrega cableado en cada feature. El costo es que un caso de uso no se prueba sin su `data/`.
 

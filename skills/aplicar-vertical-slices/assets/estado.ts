@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react';
-
 // Store mínimo sin librería. Copiar a src/shared/estado/index.ts cuando alguna feature comparta estado entre pantallas.
 export function crearStore<T>(inicial: T) {
   let estado = inicial;
@@ -20,7 +18,3 @@ export function crearStore<T>(inicial: T) {
 }
 
 export type Store<T> = ReturnType<typeof crearStore<T>>;
-
-export function useStore<T>(store: Store<T>): T {
-  return useSyncExternalStore(store.suscribir, store.leer, store.leer);
-}

@@ -4,7 +4,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
-const PERMITIDOS = ['react', 'react-native']; // únicos paquetes externos para features y shared
+// Completar al instalar. El paquete que navega no va en ninguna: se envuelve en platform/.
+const FRAMEWORK_UI = []; // framework de interfaz: solo ui/ y shared/ui
+const PERMITIDOS = []; // demás paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
 const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#])(features|platform|shared|composicion|app)\/./;
 const src = resolve(process.argv[2] ?? 'src');
@@ -17,7 +19,7 @@ const archivos = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
       ? archivos(join(dir, e.name))
-      : /\.[jt]sx?$/.test(e.name) && !/\.test\.[jt]sx?$/.test(e.name)
+      : !/\.test\.\w+$|\.(md|css|scss|sass|less|styl)$/.test(e.name)
         ? [join(dir, e.name)]
         : [],
   );
@@ -43,12 +45,14 @@ const puede = {
 // import/export ... from, import '...', import('...') y require('...'). El primer grupo marca `import type`.
 // Cada comentario se lee de una sola forma; si no, una lista de `export` comentada cuelga el chequeo.
 const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
-const SDK = /^(react-native|expo)([-/]|$)|^@(expo|react-native[\w-]*)\//;
 
 const errores = [];
 let hayFeatures = false;
 const sinMigrar = [];
 for (const archivo of archivos(src)) {
+  const imports = [...readFileSync(archivo, 'utf8').matchAll(IMPORTS)];
+  // Con otra extensión (componentes de un framework) solo cuenta si importa algo: el resto son imágenes, datos y demás.
+  if (!/\.[jt]sx?$/.test(archivo) && !imports.length) continue;
   const origen = ubicar(archivo);
   const capaOrigen = origen.modulo?.startsWith('features/') ? capa(origen.resto) : null; // null fuera de una feature
   const esReglas = capaOrigen === 'model' && /\/reglas\.[jt]s$/.test(origen.resto);
@@ -58,7 +62,7 @@ for (const archivo of archivos(src)) {
       errores.push(`${relative(process.cwd(), archivo)}: en una feature solo van index.ts y las capas ui, model y data`);
   }
 
-  for (const [, soloTipo, especificador] of readFileSync(archivo, 'utf8').matchAll(IMPORTS)) {
+  for (const [, soloTipo, especificador] of imports) {
     const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
     const error = (motivo) => errores.push(`${donde}: ${motivo}`);
 
@@ -68,13 +72,16 @@ for (const archivo of archivos(src)) {
     }
 
     if (!especificador.startsWith(ALIAS) && !especificador.startsWith('.')) {
-      const permitido = PERMITIDOS.some((p) => especificador === p || especificador.startsWith(`${p}/`));
+      const en = (lista) => lista.some((p) => especificador === p || especificador.startsWith(`${p}/`));
+      const esUi = capaOrigen === 'ui' || origen.modulo === 'shared/ui';
       if (OTRO_ALIAS.test(especificador)) error(`usá el alias ${ALIAS} o corregilo en el script`);
-      else if (capaOrigen && /^expo-router(\/|$)/.test(especificador)) error('una feature no navega, pide un contrato');
-      else if (['model', 'data'].includes(capaOrigen) && SDK.test(especificador)) error('el SDK se envuelve en platform');
       else if (esReglas) error('reglas solo importa de su propio model');
-      else if (/^(features|shared)\//.test(origen.modulo) && !permitido)
-        error('paquete no permitido ahí: envolvelo en platform/ o sumalo a PERMITIDOS en el script');
+      else if (/^(features|shared)\//.test(origen.modulo) && !en(PERMITIDOS) && !(esUi && en(FRAMEWORK_UI)))
+        error(
+          en(FRAMEWORK_UI)
+            ? 'el framework de interfaz solo se importa en ui/ y shared/ui'
+            : 'paquete no permitido ahí: envolvelo en platform/ o sumalo a una lista del script',
+        );
       continue;
     }
 
