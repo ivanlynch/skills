@@ -30,7 +30,7 @@ Si un *hecho* puede obtenerse explorando el entorno —sistema de archivos, herr
 
 No considerar completa la entrevista mientras quede alguna decisión disponible sin resolver. Si una decisión requiere un prototipo o una prueba para poder responderse, pausa esa rama, indica qué decisión sigue abierta y propone la prueba mínima para resolverla. Puedes continuar con otras ramas independientes, pero no presentes un resultado final como completo hasta retomar y resolver la rama pausada.
 
-Cuando la entrevista esté completa, presenta un resultado conciso con las decisiones alcanzadas, las validaciones que puedan comprobarlas y el siguiente paso que se infiera del contexto o del consumidor de la entrevista. Si no se puede inferir un siguiente paso, no inventes uno. Cierra preguntando si el resumen representa lo decidido. No realices la acción siguiente hasta que yo confirme que alcanzamos un entendimiento compartido.
+Cuando la entrevista esté completa, presenta un resultado conciso con las decisiones alcanzadas, las validaciones que puedan comprobarlas y el siguiente paso que se infiera del contexto o del consumidor de la entrevista. Si no se puede inferir un siguiente paso, no inventes uno. Cierra preguntando si el resumen representa lo decidido. No realices la acción siguiente hasta que yo confirme que alcanzamos un entendimiento compartido. Cuando lo confirme, continúa con ese siguiente paso; si no había ninguno, termina con el resumen.
 
 Si una validación solo comprueba una decisión ya tomada, inclúyela en el resultado final como validación; no deja abierta la entrevista. No incluyas decisiones pendientes en un resultado marcado como completo.
 
