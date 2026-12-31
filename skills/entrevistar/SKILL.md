@@ -9,7 +9,7 @@ Organizar la entrevista en rondas y esperar mis respuestas antes de avanzar a la
 
 ## Plantilla de cada ronda
 
-Escribir todas las rondas con esta plantilla, incluso cuando tengan una sola pregunta. Reemplazar solo los textos entre `<` y `>`, y mantener el orden, las negritas, las líneas en blanco y los separadores `---`. Enviarla como texto normal del mensaje, no dentro de un bloque de código.
+Cuando las preguntas se escriban en el mensaje, usar siempre esta plantilla, incluso si la ronda tiene una sola pregunta. Reemplazar solo los textos entre `<` y `>`, y mantener el orden, las negritas, las líneas en blanco y los separadores `---`. No encerrar la ronda en un bloque de código.
 
 ```markdown
 **Ronda <número>**
