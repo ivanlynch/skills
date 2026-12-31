@@ -5,26 +5,69 @@ description: Entrevistar al usuario de forma rigurosa sobre un plan, una decisi�
 
 Entrevistarme de forma insistente sobre todos los aspectos del tema hasta alcanzar un entendimiento compartido. Recorrer cada rama del árbol de decisiones. En cada ronda, preguntar todas las decisiones cuyos requisitos ya estén resueltos; dejar para rondas posteriores solo las decisiones que dependan de respuestas pendientes. Para cada pregunta, proporcionar una respuesta recomendada.
 
-Organizar la entrevista en rondas y esperar mis respuestas antes de avanzar a la siguiente. Presentar cada ronda como una lista numerada normal, sin emojis. Cuando haya alternativas, enumerarlas con letras. Dejar una línea en blanco entre la última alternativa y la recomendación. Formular cada pregunta para que responder «sí» acepte la recomendación. Después de cada recomendación, insertar un `<br>` para separar visualmente la siguiente pregunta.
+Organizar la entrevista en rondas y esperar mis respuestas antes de avanzar a la siguiente. No imponer una cantidad fija de preguntas por ronda.
 
-Usar este formato:
+## Plantilla de cada ronda
 
-```text
-Ronda 1
+Cuando las preguntas se escriban en el mensaje, usar siempre esta plantilla, incluso si la ronda tiene una sola pregunta. Reemplazar solo los textos entre `<` y `>`, y mantener el orden, las negritas, las líneas en blanco y los separadores `---`. No encerrar la ronda en un bloque de código.
 
-1. ¿Qué debe hacer la opción?
-   - A. Guardar los cambios.
-   - B. Enviar el formulario.
+```markdown
+**Ronda <número>**
 
-   Recomendación: A. Guardar los cambios. Si estás de acuerdo, responde «sí».<br>
-2. ¿Dónde debería aparecer?
-   - A. Al final del formulario.
-   - B. En la barra superior.
+**1. <Pregunta en una sola oración>**
 
-   Recomendación: A. Al final del formulario. Si estás de acuerdo, responde «sí».
+<Contexto necesario para decidir, en una o dos oraciones>
+
+- **A.** <Alternativa>
+- **B.** <Alternativa>
+
+**Recomendación:** <letra>. <Motivo en una oración>
+
+---
+
+**2. <Pregunta en una sola oración>**
+
+**Recomendación:** <Respuesta propuesta>. <Motivo en una oración>
+
+---
+
+Responde con el número de cada pregunta, por ejemplo «1 sí, 2 no, porque…». «Sí» acepta la recomendación; si aceptas todas, alcanza con un solo «sí».
 ```
 
-No imponer una cantidad fija de preguntas por ronda.
+La pregunta 1 muestra el caso con alternativas y la 2, el caso sin alternativas. Usar en cada pregunta el que corresponda:
+
+- Repetir el bloque completo por cada pregunta y continuar la numeración dentro de la ronda.
+- Agregar una viñeta por cada alternativa, siguiendo con C, D, etc.
+- Omitir el párrafo de contexto si la pregunta se entiende sin él. Es la única parte opcional.
+- Formular la pregunta para que responder «sí» acepte la recomendación.
+- No usar emojis.
+
+Ejemplo de una ronda completa:
+
+```markdown
+**Ronda 1**
+
+**1. ¿Qué debe hacer el botón?**
+
+- **A.** Guardar los cambios.
+- **B.** Enviar el formulario.
+
+**Recomendación:** A. Permite revisar los datos antes de enviarlos.
+
+---
+
+**2. ¿Qué texto debe mostrar el botón?**
+
+El resto de los botones del formulario usa un verbo en infinitivo.
+
+**Recomendación:** «Guardar cambios». Mantiene el mismo estilo y dice qué va a pasar.
+
+---
+
+Responde con el número de cada pregunta, por ejemplo «1 sí, 2 no, porque…». «Sí» acepta la recomendación; si aceptas todas, alcanza con un solo «sí».
+```
+
+## Desarrollo y cierre
 
 Si un *hecho* puede obtenerse explorando el entorno —sistema de archivos, herramientas u otras fuentes disponibles—, investigarlo en lugar de preguntármelo. Las *decisiones*, en cambio, me corresponden: planteármelas en las rondas pertinentes y esperar mis respuestas antes de avanzar.
 
