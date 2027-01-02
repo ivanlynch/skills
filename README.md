@@ -78,6 +78,7 @@ npx skills remove
 | --- | --- |
 | `entrevistame` | Aclara ideas, decisiones o propuestas todavía imprecisas cuando el usuario la invoca explícitamente. |
 | `entrevistar` | Recorre decisiones pendientes en rondas, agrupando las independientes, hasta alcanzar entendimiento compartido. |
+| `modelar-dominio` | Acuerda los términos del proyecto en una entrevista y los guarda en `GLOSSARY.md`, con las decisiones importantes en ADR. Adaptada de [`domain-modeling`](https://github.com/mattpocock/skills), de Matt Pocock. |
 
 ## Dependencias de los workflows
 
@@ -93,6 +94,7 @@ workflows esperan capacidades adicionales:
   (clasificación, tutoriales, guías, referencia, explicaciones y validación)
   anidadas en `skills/documentar/skills/`; no se instalan ni se invocan por
   separado;
+- `modelar-dominio` usa `entrevistar` para hacer las preguntas;
 - `crear-skill` se completa habitualmente validando el resultado con
   `validar-skill`;
 - `crear-pr` necesita un repositorio Git con un remoto y una herramienta para abrir PRs, como `gh`.
